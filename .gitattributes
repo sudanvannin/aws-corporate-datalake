@@ -1,0 +1,2 @@
+# Scripts precisam de LF para rodar no bash, inclusive no Windows.
+* text=auto eol=lf
