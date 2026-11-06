@@ -4,10 +4,13 @@
 - Fase do README: 1
 
 ## Objetivo
-Fixar as quebras de linha do repositório em LF, para que `scripts/review.sh` rode no bash mesmo com `core.autocrlf=true` no Windows.
+Fazer `scripts/review.sh` funcionar no Windows:
+
+- Fixar as quebras de linha do repositório em LF, para que o script rode no bash mesmo com `core.autocrlf=true`.
+- Trocar `codex exec review --base` por `codex exec`, porque `--base` não aceita instruções próprias (`error: the argument '--base <BRANCH>' cannot be used with '[PROMPT]'`).
 
 ## Escopo
-`.gitattributes` e esta tarefa.
+`.gitattributes`, `scripts/review.sh` e esta tarefa. A mudança no script entrou no escopo depois da primeira revisão, por decisão do arquiteto.
 
 ## Fora do escopo
 Qualquer outro arquivo.
@@ -17,4 +20,6 @@ Nenhum.
 
 ## Critérios de aceitação
 - `git ls-files --eol scripts/review.sh` mostra `i/lf` e `attr/text=auto eol=lf`.
-- Nenhum outro arquivo foi alterado além de `.gitattributes` e `docs/tasks/0000-line-endings.md`.
+- `bash -n scripts/review.sh` passa.
+- O script roda o Codex em sandbox só leitura (`-s read-only`) e grava a revisão em `.reviews/`.
+- Nenhum outro arquivo foi alterado além de `.gitattributes`, `scripts/review.sh` e `docs/tasks/0000-line-endings.md`.
