@@ -17,3 +17,8 @@ data/
 
 # Revisões do Codex
 .reviews/
+
+# Ambiente local
+.venv-sam/
+.aws-sam/
+.pytest_cache/
