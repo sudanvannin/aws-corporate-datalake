@@ -59,7 +59,7 @@ Sem Docker:
 2. `.venv/Scripts/python -m pytest` passa, com `tests/test_ambiente_local.py` executado.
 3. `.venv-sam/Scripts/python -m pip install -r requirements-sam.txt` termina com código 0.
 4. `.venv-sam/Scripts/sam validate --lint --region us-east-1 -t local/sam/template.yaml` passa.
-5. `docker compose -f local/docker-compose.yml config` termina com código 0 e a saída não contém `.aws` nem credencial do host.
+5. `docker compose -f local/docker-compose.yml config` termina com código 0 e a saída não contém `/.aws` nem credencial do host. O texto original pedia `.aws`, o que era impossível porque o nome da imagem contém `public.ecr.aws`. O arquiteto corrigiu o critério depois da entrega.
 6. `bash -n scripts/smoke-local.sh` passa.
 7. Com o daemon desligado, `scripts/smoke-local.sh` termina com código diferente de zero e diz que o Docker não está disponível. Se o daemon estiver ligado, marque este critério como não executado.
 8. `git ls-files --eol scripts/smoke-local.sh` mostra `i/lf`.
