@@ -35,16 +35,22 @@ fi
 mkdir -p "$root/.reviews"
 out="$root/.reviews/${branch//\//_}-$reviewer-$(date +%Y%m%d-%H%M%S).md"
 
+# `codex exec review --base` não aceita instruções próprias, então o diff vai no prompt.
 # O sandbox só leitura impede o revisor de editar arquivos ou rodar apply.
 {
   cat "$role"
   printf '\n\n# Tarefa revisada\n\n'
   cat "$root/$task"
-} | codex exec review \
-  --base "$base" \
+  printf '\n\n# Alterações do branch %s em relação a %s\n\n' "$branch" "$base"
+  printf 'Use `git diff %s...HEAD` e leia os arquivos inteiros quando precisar de contexto.\n\n' "$base"
+  printf '```text\n'
+  git -C "$root" diff --stat "$base...HEAD"
+  printf '```\n'
+} | codex exec \
+  -C "$root" \
   -m "$model" \
   -c 'model_reasoning_effort="high"' \
-  -c 'sandbox_mode="read-only"' \
+  -s read-only \
   --ephemeral \
   -o "$out" \
   -
