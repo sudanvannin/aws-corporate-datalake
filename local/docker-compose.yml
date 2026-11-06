@@ -1,0 +1,17 @@
+services:
+  glue:
+    image: public.ecr.aws/glue/aws-glue-libs:5
+    working_dir: /home/hadoop/workspace
+    environment:
+      # Valores falsos: nada do host chega ao container.
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: testing
+      AWS_SECRET_ACCESS_KEY: testing
+      AWS_SESSION_TOKEN: testing
+    volumes:
+      - ..:/home/hadoop/workspace
+    command:
+      - spark-submit
+      - --master
+      - local[2]
+      - /home/hadoop/workspace/local/glue/smoke.py
