@@ -27,7 +27,7 @@ AdventureWorks (CSV)   API Banco Central
 | Fase | Conteúdo | Situação |
 |---|---|---|
 | 1 | Buckets, workgroup do Athena, orçamento e roles | Terraform escrito, ainda não aplicado |
-| 2 | Desenvolvimento local (Glue no Docker, Lambda com SAM) | A fazer |
+| 2 | Desenvolvimento local (Glue no Docker, Lambda com SAM) | Ambiente local pronto |
 | 3 | Ingestão, Parquet, catálogo e Athena | A fazer |
 | 4 | Job Spark, modelos dbt e Superset | A fazer |
 | 5 | Redshift, demonstração e remoção de tudo | A fazer |
@@ -51,6 +51,35 @@ terraform destroy
 ```
 
 O state fica local nesta fase e não vai para o Git.
+
+## Desenvolvimento local
+
+Testes e smoke tests rodam sem chamar a AWS real e sem usar credenciais do host.
+
+Pré-requisitos: Docker, com o daemon ligado, e Python 3.12.
+
+Crie os dois venvs. O SAM fica em um venv próprio porque restringe as versões de `boto3` e pode conflitar com o moto.
+
+```bash
+python -m venv .venv
+python -m venv .venv-sam
+
+# Git Bash no Windows
+.venv/Scripts/python -m pip install -r requirements-dev.txt
+.venv-sam/Scripts/python -m pip install -r requirements-sam.txt
+
+# Linux
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv-sam/bin/python -m pip install -r requirements-sam.txt
+```
+
+Rode os smoke tests: pytest, Spark no container do Glue e Lambda com `sam local invoke`.
+
+```bash
+scripts/smoke-local.sh
+```
+
+O template de `local/sam/` existe só para execução local. Não faça deploy dele.
 
 ## Regras de custo
 
