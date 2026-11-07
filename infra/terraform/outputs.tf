@@ -45,3 +45,15 @@ output "dbt_s3_staging_dir" {
 output "dbt_s3_data_dir" {
   value = "s3://${aws_s3_bucket.layer["gold"].bucket}/"
 }
+
+output "redshift_workgroup" {
+  value = one(aws_redshiftserverless_workgroup.demo[*].workgroup_name)
+}
+
+output "redshift_database" {
+  value = one(aws_redshiftserverless_namespace.demo[*].db_name)
+}
+
+output "redshift_admin_secret_arn" {
+  value = one(aws_redshiftserverless_namespace.demo[*].admin_password_secret_arn)
+}

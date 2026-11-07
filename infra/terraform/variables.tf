@@ -64,3 +64,9 @@ variable "github_repository" {
     error_message = "github_repository precisa estar no formato dono/repo, sem curinga."
   }
 }
+
+variable "redshift_enabled" {
+  description = "Cria o Redshift Serverless da demonstração. Com false, nada do Redshift existe (ADR 0002)."
+  type        = bool
+  default     = false
+}

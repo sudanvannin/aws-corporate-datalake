@@ -424,3 +424,61 @@ resource "aws_iam_role_policy" "dbt" {
   role   = aws_iam_role.dbt.id
   policy = data.aws_iam_policy_document.dbt.json
 }
+
+# Redshift: lê só a gold, pelo catálogo, e só existe na demonstração (ADR 0002).
+data "aws_iam_policy_document" "assume_redshift" {
+  count = var.redshift_enabled ? 1 : 0
+
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["redshift.amazonaws.com", "redshift-serverless.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account_id]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "redshift" {
+  count = var.redshift_enabled ? 1 : 0
+
+  statement {
+    actions = local.glue_read_actions
+    resources = [
+      local.glue_catalog_arn,
+      local.glue_gold_database_arn,
+      local.glue_gold_tables_arn,
+    ]
+  }
+
+  statement {
+    actions   = ["s3:ListBucket", "s3:GetBucketLocation"]
+    resources = [local.gold_arn]
+  }
+
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${local.gold_arn}/*"]
+  }
+}
+
+resource "aws_iam_role" "redshift" {
+  count = var.redshift_enabled ? 1 : 0
+
+  name               = "${var.project}-redshift"
+  assume_role_policy = data.aws_iam_policy_document.assume_redshift[0].json
+}
+
+resource "aws_iam_role_policy" "redshift" {
+  count = var.redshift_enabled ? 1 : 0
+
+  name   = "data-access"
+  role   = aws_iam_role.redshift[0].id
+  policy = data.aws_iam_policy_document.redshift[0].json
+}
