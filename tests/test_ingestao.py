@@ -46,13 +46,22 @@ def sem_rede(monkeypatch):
     monkeypatch.setattr(socket.socket, "connect", recusar)
 
 
-@pytest.fixture
-def s3(monkeypatch):
-    monkeypatch.setenv("BUCKET_RAW", BUCKET)
+@pytest.fixture(scope="module")
+def aws_simulada():
+    """Um único mock_aws por módulo: cada início descarta a sessão do boto3, e recriá-la é caro."""
     with mock_aws():
-        cliente = boto3.client("s3", region_name="us-east-1")
-        cliente.create_bucket(Bucket=BUCKET)
-        yield cliente
+        yield
+
+
+@pytest.fixture
+def s3(aws_simulada, monkeypatch):
+    monkeypatch.setenv("BUCKET_RAW", BUCKET)
+    cliente = boto3.client("s3", region_name="us-east-1")
+    cliente.create_bucket(Bucket=BUCKET)
+    yield cliente
+    for chave in chaves(cliente):
+        cliente.delete_object(Bucket=BUCKET, Key=chave)
+    cliente.delete_bucket(Bucket=BUCKET)
 
 
 def dublar_http(monkeypatch, corpo=b"", erro=None):
