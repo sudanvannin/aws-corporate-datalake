@@ -308,12 +308,11 @@ Com as duas variáveis definidas, o início do container faz uma segunda importa
 
 O Redshift Serverless só existe na demonstração, com `redshift_enabled = true`. Com o padrão, `false`, nenhum recurso dele é criado. A decisão está no [ADR 0002](docs/adr/0002-redshift-somente-na-demonstracao.md).
 
-**Custo:** cada RPU-hora custa US$ 0,36 em `us-east-1`, com cobrança mínima de 60 segundos por uso. Em 4 RPU, isso dá US$ 1,44 por hora de uso. O limite de uso é de 2 RPU-hora por dia, com a ação `deactivate`, o que dá cerca de US$ 0,72 por dia. A senha fica no Secrets Manager, por menos de US$ 0,02 por dia, e o Spectrum cobra US$ 5 por TB lido.
+**Custo:** cada RPU-hora custa US$ 0,36 em `us-east-1`, com cobrança mínima de 60 segundos por uso. Em 4 RPU, isso dá US$ 1,44 por hora de uso. O limite de uso é de 2 RPU-hora por dia, com a ação `deactivate`, o que dá um gasto esperado perto de US$ 0,72 por dia. A senha fica no Secrets Manager, por menos de US$ 0,02 por dia, e o Spectrum cobra US$ 5 por TB lido.
 
-**O que a trava não garante:**
+**Travas:** a capacidade fica em 4 RPU, com `base_capacity = 4` e `max_capacity = 4`, e o limite de uso desliga o workgroup. Elas não garantem o valor acima:
 
-- A AWS confere o limite periodicamente, então o gasto pode passar um pouco dele.
-- A capacidade base é de 4 RPU, sem teto declarado, porque a documentação não diz que `max_capacity = 4` é aceito. O Redshift pode escalar acima de 4 RPU, e aí os 2 RPU-hora acabam mais rápido.
+- A AWS confere o limite de RPU-hora periodicamente, então o gasto pode passar um pouco do esperado.
 - O alerta de orçamento só avisa: ele não bloqueia gastos.
 
 Por isso, apagar no mesmo dia continua obrigatório.
@@ -325,6 +324,14 @@ terraform apply -var redshift_enabled=true
 terraform output redshift_workgroup
 terraform output redshift_database
 ```
+
+A documentação da AWS não informa o menor valor aceito em `max_capacity`. Se a AWS recusar 4, o `apply` falha sem criar o workgroup, mas o namespace, a role e o segredo podem já ter sido criados. Nesse caso, escolha entre desligar, como mostrado abaixo, e tentar um teto maior:
+
+```bash
+terraform apply -var redshift_enabled=true -var redshift_max_capacity=<n>
+```
+
+Essa escolha é sua, porque aumenta o custo: cada RPU-hora continua a US$ 0,36, e uma hora de uso em `<n>` RPU custa `<n>` x US$ 0,36, como US$ 2,88 em 8 RPU. O limite de 2 RPU-hora continua valendo, mas é consumido mais rápido, e o gasto que passa do limite entre duas conferências da AWS pode ser maior.
 
 O workgroup não tem acesso público: o acesso é pela Data API ou pelo Query Editor v2. A saída `redshift_admin_secret_arn` aponta para o segredo com a senha, que é gerenciado pelo Redshift. Com a variável desligada, as três saídas são `null`.
 

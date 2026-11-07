@@ -168,8 +168,15 @@ def test_workgroup_do_contrato():
     assert WORKGROUP["security_group_ids"] == ["${data.aws_security_group.padrao[0].id}"]
 
 
-def test_max_capacity_fica_de_fora_porque_a_documentacao_nao_confirma_o_valor_4():
-    assert "max_capacity" not in WORKGROUP
+def test_max_capacity_vem_da_variavel():
+    assert WORKGROUP["max_capacity"] == "${var.redshift_max_capacity}"
+
+
+def test_redshift_max_capacity_comeca_em_4_e_nao_aceita_menos():
+    variavel = VARIAVEIS["redshift_max_capacity"]
+    assert variavel["type"] == "number"
+    assert variavel["default"] == 4
+    assert variavel["validation"][0]["condition"] == "${var.redshift_max_capacity >= 4}"
 
 
 def test_limite_de_uso_e_a_trava():

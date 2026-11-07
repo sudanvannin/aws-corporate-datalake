@@ -70,3 +70,14 @@ variable "redshift_enabled" {
   type        = bool
   default     = false
 }
+
+variable "redshift_max_capacity" {
+  description = "Teto de capacidade do Redshift Serverless, em RPU. Um valor maior custa mais por hora de uso."
+  type        = number
+  default     = 4
+
+  validation {
+    condition     = var.redshift_max_capacity >= 4
+    error_message = "redshift_max_capacity precisa ser de pelo menos 4 RPU."
+  }
+}

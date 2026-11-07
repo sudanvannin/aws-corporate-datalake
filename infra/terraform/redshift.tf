@@ -33,14 +33,15 @@ resource "aws_redshiftserverless_namespace" "demo" {
   default_iam_role_arn  = aws_iam_role.redshift[0].arn
 }
 
-# Sem max_capacity: a documentação não diz que 4 é aceito, só que o teto vai até 5632 RPU.
-# Quem limita o gasto é o limite de uso abaixo, que conta RPU-hora em qualquer capacidade.
+# A documentação não informa o mínimo aceito em max_capacity. Se a AWS recusar 4, o apply falha
+# sem criar o workgroup, o que é seguro para o custo.
 resource "aws_redshiftserverless_workgroup" "demo" {
   count = var.redshift_enabled ? 1 : 0
 
   workgroup_name       = var.project
   namespace_name       = aws_redshiftserverless_namespace.demo[0].namespace_name
   base_capacity        = 4
+  max_capacity         = var.redshift_max_capacity
   publicly_accessible  = false
   enhanced_vpc_routing = false
   subnet_ids           = data.aws_subnets.padrao[0].ids
