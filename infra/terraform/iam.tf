@@ -191,6 +191,17 @@ data "aws_iam_policy_document" "analyst" {
     actions   = ["s3:GetObject", "s3:PutObject", "s3:AbortMultipartUpload"]
     resources = ["${local.results_arn}/*"]
   }
+
+  # O inspetor de schemas do Superset usa estas ações. Elas não leem dados.
+  statement {
+    actions = [
+      "athena:ListDatabases",
+      "athena:ListTableMetadata",
+      "athena:GetTableMetadata",
+      "athena:GetDataCatalog",
+    ]
+    resources = ["arn:aws:athena:${var.aws_region}:${local.account_id}:datacatalog/AwsDataCatalog"]
+  }
 }
 
 resource "aws_iam_role" "analyst" {
