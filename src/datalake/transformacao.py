@@ -8,11 +8,10 @@ import io
 import json
 import os
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
-from functools import lru_cache
 from typing import Any
 
 import boto3
@@ -23,30 +22,29 @@ from botocore.exceptions import ClientError
 from datalake.contratos import COLUNAS_PTAX, CONTRATOS, TABELAS_SPARK, Coluna, Tabela
 from datalake.fontes import MOEDAS, chave_tabela
 from datalake.ingestao import ErroPermanente, _data, _recusar_campos_desconhecidos
+from datalake.regras import (
+    _conferir_decimal,
+    _para_data,
+    _para_timestamp,
+    _precisao_escala,
+    _Recusado,
+    _rejeicao,
+    _texto_cru,
+    converter_bruta,
+    dividir_linhas,
+    posicoes_silver,
+)
 
 CAMPOS_TABELA = frozenset({"fonte", "tabela", "load_date"})
 CAMPOS_PTAX = frozenset({"fonte"})
 CAMPOS_REGISTRO_PTAX = frozenset(c.origem for c in COLUNAS_PTAX) - {"moeda=", "load_date="}
 PREFIXO_PTAX = "bcb/ptax/"
 
-_INT_MAXIMO = 2**31 - 1
-_INT_MINIMO = -(2**31)
-
-# ASCII explícito: int() e Decimal() aceitariam outras formas, como "1_000" e dígitos árabes.
-_INTEIRO = re.compile(r"-?[0-9]{1,10}")
-_DECIMAL = re.compile(r"-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)")
-_DATA = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
-_TIMESTAMP = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2}) ([0-9]{2}):([0-9]{2}):([0-9]{2})")
-_TIPO_DECIMAL = re.compile(r"decimal\((\d+),(\d+)\)")
 _CHAVE_PTAX = re.compile(r"bcb/ptax/moeda=([^/]+)/load_date=([^/]+)/[^/]+\.json")
 
 _SERDE_PARQUET = "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe"
 _ENTRADA_PARQUET = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat"
 _SAIDA_PARQUET = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat"
-
-
-class _Recusado(Exception):
-    """Valor fora do contrato. O argumento é o código do motivo, sem o valor."""
 
 
 @dataclass(frozen=True)
@@ -84,145 +82,27 @@ def destino_tabela(tabela: Tabela, load_date: date) -> Destino:
     )
 
 
-# Conversão de valores
-
-
-def _para_data(texto: str) -> date:
-    achado = _DATA.fullmatch(texto)
-    if achado is None:
-        raise _Recusado("valor_invalido")
-    try:
-        return date(*map(int, achado.groups()))
-    except ValueError as exc:
-        raise _Recusado("valor_invalido") from exc
-
-
-def _para_timestamp(texto: str, casas: range = range(3, 4)) -> datetime:
-    """Aceita `AAAA-MM-DD HH:MM:SS` com ou sem a fração, em uma das quantidades de casas."""
-    base, ponto, fracao = texto.partition(".")
-    achado = _TIMESTAMP.fullmatch(base)
-    if achado is None or (
-        ponto and not (len(fracao) in casas and fracao.isascii() and fracao.isdigit())
-    ):
-        raise _Recusado("valor_invalido")
-    try:
-        return datetime(*map(int, achado.groups()), int(fracao.ljust(6, "0")))
-    except ValueError as exc:
-        raise _Recusado("valor_invalido") from exc
-
-
-def _para_inteiro(texto: str) -> int:
-    if _INTEIRO.fullmatch(texto) is None:
-        raise _Recusado("valor_invalido")
-    valor = int(texto)
-    if not _INT_MINIMO <= valor <= _INT_MAXIMO:
-        raise _Recusado("valor_invalido")
-    return valor
-
-
-def _para_booleano(texto: str) -> bool:
-    if texto not in ("0", "1"):
-        raise _Recusado("valor_invalido")
-    return texto == "1"
-
-
-def _conferir_decimal(valor: Decimal, precisao: int, escala: int) -> Decimal:
-    if not valor.is_finite():
-        raise _Recusado("valor_invalido")
-    # Nunca arredondar: nem aqui, nem em abs(), que aplicaria a precisão do contexto.
-    expoente = valor.as_tuple().exponent
-    if isinstance(expoente, int) and -expoente > escala:
-        raise _Recusado("escala_maior")
-    if valor.copy_abs() >= 10 ** (precisao - escala):
-        raise _Recusado("valor_invalido")
-    return valor
-
-
-def _precisao_escala(tipo: str) -> tuple[int, int]:
-    achado = _TIPO_DECIMAL.fullmatch(tipo)
-    if achado is None:
-        raise ValueError(f"tipo não é decimal: {tipo}")
-    return int(achado[1]), int(achado[2])
-
-
-@lru_cache
-def _conversor(tipo: str) -> Callable[[str], Any]:
-    simples: dict[str, Callable[[str], Any]] = {
-        "int": _para_inteiro,
-        "boolean": _para_booleano,
-        "string": str,
-        "date": _para_data,
-        "timestamp": _para_timestamp,
-    }
-    if tipo in simples:
-        return simples[tipo]
-    precisao, escala = _precisao_escala(tipo)
-
-    def para_decimal(texto: str) -> Decimal:
-        if _DECIMAL.fullmatch(texto) is None:
-            raise _Recusado("valor_invalido")
-        return _conferir_decimal(Decimal(texto), precisao, escala)
-
-    return para_decimal
-
-
-# Regras de linha
-
-
-def _converter_linha(texto: str, colunas: tuple[Coluna, ...]) -> list[Any]:
-    campos = texto.split("\t")
-    if len(campos) != len(colunas):
-        raise _Recusado("colunas_diferentes")
-    valores = []
-    for campo, coluna in zip(campos, colunas):
-        limpo = campo.rstrip(" ")
-        if not limpo:
-            if not coluna.anulavel:
-                raise _Recusado(f"nulo_proibido:{coluna.nome}")
-            valores.append(None)
-            continue
-        try:
-            valores.append(_conversor(coluna.tipo)(limpo))
-        except _Recusado as exc:
-            raise _Recusado(f"{exc.args[0]}:{coluna.nome}") from exc
-    return valores
-
-
-def _rejeicao(linha: int | str, motivo: str, conteudo: str) -> dict[str, Any]:
-    return {"linha": linha, "motivo": motivo, "conteudo": conteudo}
-
-
 def transformar_tabela(corpo: bytes, tabela: Tabela, load_date: date) -> Resultado:
     """Separa as linhas de um CSV da raw em válidas, na ordem do arquivo, e rejeitadas."""
-    # Só LF: str.splitlines cortaria também em separadores que podem estar dentro de um campo.
-    brutas = corpo.split(b"\n")
-    if not brutas[-1]:
-        brutas.pop()
-
+    brutas = dividir_linhas(corpo)
     nomes = [coluna.nome for coluna in tabela.colunas]
     posicoes_chave = [nomes.index(nome) for nome in tabela.chave]
-    posicoes_silver = [i for i, coluna in enumerate(tabela.colunas) if coluna.na_silver]
+    posicoes = posicoes_silver(tabela)
 
     vistas: set[tuple[Any, ...]] = set()
     linhas: list[tuple[Any, ...]] = []
     rejeicoes: list[dict[str, Any]] = []
     for numero, bruta in enumerate(brutas, start=1):
-        try:
-            texto = bruta.decode("utf-8")
-        except UnicodeDecodeError:
-            rejeicoes.append(_rejeicao(numero, "utf8_invalido", _texto_cru(bruta)))
-            continue
-        try:
-            valores = _converter_linha(texto, tabela.colunas)
-        except _Recusado as exc:
-            rejeicoes.append(_rejeicao(numero, exc.args[0], texto))
+        valores, motivo, texto = converter_bruta(bruta, tabela.colunas)
+        if valores is None:
+            rejeicoes.append(_rejeicao(numero, motivo, texto))
             continue
         chave = tuple(valores[i] for i in posicoes_chave)
         if chave in vistas:
             rejeicoes.append(_rejeicao(numero, "duplicata", texto))
             continue
         vistas.add(chave)
-        linhas.append((*(valores[i] for i in posicoes_silver), load_date))
+        linhas.append((*(valores[i] for i in posicoes), load_date))
     return Resultado(linhas, rejeicoes, lidas=len(brutas))
 
 
@@ -304,10 +184,6 @@ def _origem_ptax(key: str) -> tuple[str, date] | None:
         return achado[1], _para_data(achado[2])
     except _Recusado:
         return None
-
-
-def _texto_cru(corpo: bytes) -> str:
-    return corpo.decode("utf-8", errors="backslashreplace")
 
 
 def _registros_ptax(corpo: bytes) -> list[Any] | None:
@@ -441,6 +317,20 @@ def _ler_ptax(s3: Any, bucket: str) -> list[tuple[str, bytes]]:
     return [(key, _ler_objeto(s3, bucket, key)) for key in chaves]
 
 
+def aplicar_quarentena(
+    s3: Any, rejeicoes: list[dict[str, Any]], lidas: int, destino: Destino, bucket: str
+) -> None:
+    """Grava ou apaga a quarentena e levanta `ErroPermanente` se o limite estourou."""
+    if rejeicoes:
+        corpo = "".join(json.dumps(item) + "\n" for item in rejeicoes)
+        s3.put_object(Bucket=bucket, Key=destino.quarentena, Body=corpo.encode("utf-8"))
+    else:
+        s3.delete_object(Bucket=bucket, Key=destino.quarentena)
+
+    if _excede_limite(len(rejeicoes), lidas):
+        raise ErroPermanente(f"{destino.tabela_glue}: {len(rejeicoes)} rejeitadas em {lidas} lidas")
+
+
 def _publicar(
     s3: Any,
     resultado: Resultado,
@@ -450,17 +340,7 @@ def _publicar(
     banco: str,
 ) -> dict[str, Any]:
     rejeitadas = len(resultado.rejeicoes)
-    if resultado.rejeicoes:
-        corpo = "".join(json.dumps(item) + "\n" for item in resultado.rejeicoes)
-        s3.put_object(Bucket=bucket, Key=destino.quarentena, Body=corpo.encode("utf-8"))
-    else:
-        s3.delete_object(Bucket=bucket, Key=destino.quarentena)
-
-    if _excede_limite(rejeitadas, resultado.lidas):
-        raise ErroPermanente(
-            f"{destino.tabela_glue}: {rejeitadas} rejeitadas em {resultado.lidas} lidas"
-        )
-
+    aplicar_quarentena(s3, resultado.rejeicoes, resultado.lidas, destino, bucket)
     s3.put_object(
         Bucket=bucket, Key=destino.key, Body=parquet_em_bytes(resultado.linhas, colunas)
     )
