@@ -23,3 +23,7 @@ data/
 .venv-sam/
 .aws-sam/
 .pytest_cache/
+.venv-dbt/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
