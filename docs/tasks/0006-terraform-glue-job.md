@@ -44,6 +44,9 @@ Depois de `TransformarPtax`, um novo `Map` `TransformarVendas`, com `MaxConcurre
 - Nenhum `Catch`.
 - `TimeoutSeconds` de 900 no estado.
 
+### Janela do PTAX
+A janela padrão de 30 dias não alcança os pedidos, de 2022 a 2025, e o ambiente é recriado do zero. Por isso, o `Map` `IngerirMoedas` passa a enviar sempre `"data_inicial": "2022-01-01"` e `"data_final.$": "$.load_date"`. São cerca de 1 MB por moeda, e `src/` não muda. `tests/test_pipeline_asl.py` confere esses dois campos.
+
 ### IAM
 Role da Step Functions acrescenta só no job: `glue:StartJobRun`, `glue:GetJobRun`, `glue:GetJobRuns` e `glue:BatchStopJobRun`. A integração `.sync` em Glue usa consulta periódica e não precisa de regra do EventBridge. Confirme isso na documentação oficial. A role `transform` não ganha ações, a não ser que uma falta seja comprovada: confira que ela lê `_artefatos/` e que grava, lê, lista e apaga em `_tmp/` e `_quarentena/` da silver. Se precisar de `glue:GetJob` ou similar, a `AWSGlueServiceRole` já cobre.
 
