@@ -116,6 +116,52 @@ scripts/smoke-local.sh
 
 O template de `local/sam/` existe só para execução local. Não faça deploy dele.
 
+## Gold com dbt
+
+O projeto fica em `dbt/` e tem o modelo estrela por domínio. O dbt usa um venv próprio porque o `dbt-athena` restringe as versões de `boto3`. O `.venv` da seção anterior também é necessário: é ele que gera a silver local.
+
+```bash
+python -m venv .venv-dbt
+
+# Git Bash no Windows
+.venv-dbt/Scripts/python -m pip install -r requirements-dbt.txt
+
+# Linux
+.venv-dbt/bin/python -m pip install -r requirements-dbt.txt
+```
+
+Para testar localmente, sem Docker e sem chamar a AWS:
+
+```bash
+scripts/testar-dbt-local.sh
+```
+
+O script funciona de qualquer diretório do repositório e faz o seguinte:
+
+1. Baixa as 23 tabelas e o PTAX para `data/raw/`, se ainda não estiverem lá, e gera `data/silver/` com as regras reais da silver.
+2. Roda `dbt build --target local`, em DuckDB, sobre os dados reais.
+3. Compila o projeto para o Athena, com credenciais falsas e um endpoint que não aceita conexão.
+4. Valida todo o SQL compilado com o `sqlglot`.
+5. Imprime `DBT_LOCAL_OK` e as contagens das tabelas de fatos.
+
+Para rodar o dbt à mão no target `local`, fique na raiz do repositório, porque os caminhos `data/...` são relativos ao diretório de execução.
+
+Para rodar no Athena, é preciso ter feito o `terraform apply`, rodado o pipeline e ter credenciais de uma role com acesso à silver e à gold. Use um workgroup que não imponha o local dos resultados: o workgroup `athena_workgroup` impõe, e as tabelas não iriam para o bucket gold. Rode da raiz do repositório:
+
+```bash
+export DBT_ATHENA_WORK_GROUP=<workgroup do dbt>
+export DBT_ATHENA_S3_STAGING_DIR=s3://<bucket athena-results>/dbt/
+export DBT_ATHENA_S3_DATA_DIR=s3://<bucket gold>/
+
+# Opcional: o padrão é corp_datalake_silver
+export DBT_SILVER_SCHEMA=<banco da silver>
+
+# No Linux, use .venv-dbt/bin/dbt
+.venv-dbt/Scripts/dbt build --project-dir dbt --profiles-dir dbt --target athena
+```
+
+Os nomes dos buckets e dos bancos saem de `terraform output buckets` e `terraform output glue_databases`.
+
 ## Regras de custo
 
 - Usar só `us-east-1`.
