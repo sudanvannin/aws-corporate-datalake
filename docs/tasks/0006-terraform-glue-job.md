@@ -47,7 +47,10 @@ Depois de `TransformarPtax`, um novo `Map` `TransformarVendas`, com `MaxConcurre
 ### IAM
 Role da Step Functions acrescenta só no job: `glue:StartJobRun`, `glue:GetJobRun`, `glue:GetJobRuns` e `glue:BatchStopJobRun`. A integração `.sync` em Glue usa consulta periódica e não precisa de regra do EventBridge. Confirme isso na documentação oficial. A role `transform` não ganha ações, a não ser que uma falta seja comprovada: confira que ela lê `_artefatos/` e que grava, lê, lista e apaga em `_tmp/` e `_quarentena/` da silver. Se precisar de `glue:GetJob` ou similar, a `AWSGlueServiceRole` já cobre.
 
+A role `ingest` hoje grava em toda a raw, o que inclui `_artefatos/`, com o código que roda na role `transform`. Por isso, `s3:PutObject` e `s3:AbortMultipartUpload` da `ingest` ficam restritos a `${local.raw_arn}/adventureworks/*` e `${local.raw_arn}/bcb/*`, os dois únicos prefixos que a ingestão usa.
+
 ### Testes
+- `tests/test_terraform_fase3.py`: a role `ingest` não tem `raw/*` nas ações de escrita.
 - `tests/test_pipeline_asl.py`: o `Map` de vendas tem exatamente `TABELAS_SPARK`, vem depois de `TransformarPtax` e o último estado é ele. Nenhum estado Glue repete `States.TaskFailed` ou `States.ALL`.
 - `tests/test_terraform_fase3.py`: as asserções do job acima, ausência de `aws_glue_trigger` e o IAM da Step Functions restrito ao job.
 
