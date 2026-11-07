@@ -1,0 +1,178 @@
+table_name: fct_vendas
+main_dttm_col: null
+description: null
+default_endpoint: null
+offset: 0
+cache_timeout: null
+schema: gold
+sql: null
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: 53000000-0009-4000-a000-000000000002
+database_uuid: 53000000-0009-4000-a000-000000000001
+version: 1.0.0
+columns:
+  - column_name: sales_order_id
+    type: INTEGER
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: sales_order_detail_id
+    type: INTEGER
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: data_pedido
+    type: DATE
+    is_dttm: true
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: customer_id
+    type: INTEGER
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: territory_id
+    type: INTEGER
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: product_id
+    type: INTEGER
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: special_offer_id
+    type: INTEGER
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: sales_person_id
+    type: INTEGER
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: online_order_flag
+    type: BOOLEAN
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: order_qty
+    type: INTEGER
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: unit_price
+    type: DECIMAL(19,4)
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: unit_price_discount
+    type: DECIMAL(19,4)
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: line_total
+    type: DECIMAL(38,6)
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: cambio_usd_brl
+    type: DECIMAL(13,5)
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: line_total_brl
+    type: DECIMAL(18,2)
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+metrics:
+  - metric_name: receita_brl
+    verbose_name: Receita em BRL
+    metric_type: sum
+    expression: SUM(line_total_brl)
+    description: null
+    d3format: ",.2f"
+    extra: {}
+    warning_text: null

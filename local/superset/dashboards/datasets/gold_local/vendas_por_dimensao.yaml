@@ -1,0 +1,81 @@
+# Virtual: um gráfico do Superset lê um único dataset, e os de mês, categoria e território precisam do join.
+table_name: vendas_por_dimensao
+main_dttm_col: null
+description: null
+default_endpoint: null
+offset: 0
+cache_timeout: null
+schema: gold
+sql: |-
+  select
+    fato.line_total_brl,
+    data.ano_mes,
+    coalesce(produto.categoria, 'Sem categoria') as categoria,
+    coalesce(territorio.territorio, 'Sem território') as territorio
+  from gold.fct_vendas as fato
+  left join gold.dim_data as data
+    on data.data = fato.data_pedido
+  left join gold.dim_produto as produto
+    on produto.product_id = fato.product_id
+  left join gold.dim_territorio as territorio
+    on territorio.territory_id = fato.territory_id
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: 53000000-0009-4000-a000-000000000006
+database_uuid: 53000000-0009-4000-a000-000000000001
+version: 1.0.0
+columns:
+  - column_name: line_total_brl
+    type: DECIMAL(18,2)
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: ano_mes
+    type: VARCHAR
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: categoria
+    type: VARCHAR
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: territorio
+    type: VARCHAR
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+metrics:
+  - metric_name: receita_brl
+    verbose_name: Receita em BRL
+    metric_type: sum
+    expression: SUM(line_total_brl)
+    description: null
+    d3format: ",.2f"
+    extra: {}
+    warning_text: null

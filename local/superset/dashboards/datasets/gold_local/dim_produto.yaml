@@ -1,0 +1,120 @@
+table_name: dim_produto
+main_dttm_col: null
+description: null
+default_endpoint: null
+offset: 0
+cache_timeout: null
+schema: gold
+sql: null
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: 53000000-0009-4000-a000-000000000004
+database_uuid: 53000000-0009-4000-a000-000000000001
+version: 1.0.0
+columns:
+  - column_name: product_id
+    type: INTEGER
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: produto
+    type: VARCHAR
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: product_number
+    type: VARCHAR
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: cor
+    type: VARCHAR
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: standard_cost
+    type: DECIMAL(19,4)
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: list_price
+    type: DECIMAL(19,4)
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: make_flag
+    type: BOOLEAN
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: finished_goods_flag
+    type: BOOLEAN
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: subcategoria
+    type: VARCHAR
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+  - column_name: categoria
+    type: VARCHAR
+    is_dttm: false
+    groupby: true
+    filterable: true
+    expression: null
+    verbose_name: null
+    description: null
+    python_date_format: null
+    extra: {}
+metrics: []

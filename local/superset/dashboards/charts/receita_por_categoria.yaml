@@ -1,0 +1,25 @@
+slice_name: Receita em BRL por categoria de produto
+description: null
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_bar
+params:
+  viz_type: echarts_timeseries_bar
+  x_axis: categoria
+  x_axis_sort: receita_brl
+  x_axis_sort_asc: false
+  metrics:
+    - receita_brl
+  groupby: []
+  adhoc_filters: []
+  row_limit: 1000
+  truncate_metric: true
+  orientation: vertical
+  show_legend: false
+  rich_tooltip: true
+  y_axis_format: ",.2f"
+  color_scheme: supersetColors
+cache_timeout: null
+uuid: 53000000-0009-4000-a000-000000000012
+dataset_uuid: 53000000-0009-4000-a000-000000000006
+version: 1.0.0

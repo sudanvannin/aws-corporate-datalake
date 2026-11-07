@@ -1,0 +1,13 @@
+database_name: gold_local
+# Somente leitura, sem acesso a arquivos além deste banco e sem instalar extensões.
+sqlalchemy_uri: duckdb:////data/dbt-local.duckdb?access_mode=READ_ONLY&enable_external_access=false&autoinstall_known_extensions=false&autoload_known_extensions=false
+cache_timeout: null
+expose_in_sqllab: true
+allow_run_async: false
+allow_ctas: false
+allow_cvas: false
+allow_dml: false
+allow_file_upload: false
+extra: {}
+uuid: 53000000-0009-4000-a000-000000000001
+version: 1.0.0

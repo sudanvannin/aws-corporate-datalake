@@ -1,0 +1,14 @@
+slice_name: Receita total em BRL
+description: null
+certified_by: null
+certification_details: null
+viz_type: big_number_total
+params:
+  viz_type: big_number_total
+  metric: receita_brl
+  adhoc_filters: []
+  y_axis_format: ",.2f"
+cache_timeout: null
+uuid: 53000000-0009-4000-a000-000000000014
+dataset_uuid: 53000000-0009-4000-a000-000000000002
+version: 1.0.0

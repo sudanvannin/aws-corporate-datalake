@@ -1,0 +1,114 @@
+dashboard_title: Vendas
+description: null
+css: ""
+slug: vendas
+certified_by: null
+certification_details: null
+published: true
+uuid: 53000000-0009-4000-a000-000000000021
+position:
+  DASHBOARD_VERSION_KEY: v2
+  ROOT_ID:
+    type: ROOT
+    id: ROOT_ID
+    children:
+      - GRID_ID
+  GRID_ID:
+    type: GRID
+    id: GRID_ID
+    children:
+      - ROW-1
+      - ROW-2
+    parents:
+      - ROOT_ID
+  HEADER_ID:
+    id: HEADER_ID
+    type: HEADER
+    meta:
+      text: Vendas
+  ROW-1:
+    type: ROW
+    id: ROW-1
+    children:
+      - CHART-total
+      - CHART-mes
+    parents:
+      - ROOT_ID
+      - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  ROW-2:
+    type: ROW
+    id: ROW-2
+    children:
+      - CHART-categoria
+      - CHART-territorio
+    parents:
+      - ROOT_ID
+      - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-total:
+    type: CHART
+    id: CHART-total
+    children: []
+    parents:
+      - ROOT_ID
+      - GRID_ID
+      - ROW-1
+    meta:
+      chartId: 0
+      uuid: 53000000-0009-4000-a000-000000000014
+      sliceName: Receita total em BRL
+      width: 4
+      height: 50
+  CHART-mes:
+    type: CHART
+    id: CHART-mes
+    children: []
+    parents:
+      - ROOT_ID
+      - GRID_ID
+      - ROW-1
+    meta:
+      chartId: 0
+      uuid: 53000000-0009-4000-a000-000000000011
+      sliceName: Receita em BRL por mês
+      width: 8
+      height: 50
+  CHART-categoria:
+    type: CHART
+    id: CHART-categoria
+    children: []
+    parents:
+      - ROOT_ID
+      - GRID_ID
+      - ROW-2
+    meta:
+      chartId: 0
+      uuid: 53000000-0009-4000-a000-000000000012
+      sliceName: Receita em BRL por categoria de produto
+      width: 6
+      height: 50
+  CHART-territorio:
+    type: CHART
+    id: CHART-territorio
+    children: []
+    parents:
+      - ROOT_ID
+      - GRID_ID
+      - ROW-2
+    meta:
+      chartId: 0
+      uuid: 53000000-0009-4000-a000-000000000013
+      sliceName: Receita em BRL por território
+      width: 6
+      height: 50
+metadata:
+  color_scheme: ""
+  refresh_frequency: 0
+  timed_refresh_immune_slices: []
+  expanded_slices: {}
+  label_colors: {}
+  native_filter_configuration: []
+version: 1.0.0
