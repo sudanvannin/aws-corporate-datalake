@@ -8,7 +8,7 @@ Aplicar o ADR 0003 à raw e à silver: tabelas do Glue como `<origem>_<tabela>` 
 
 ## Escopo
 - `src/datalake/`: `fontes.py`, `contratos.py`, `transformacao.py` e `vendas_spark.py`, só no necessário
-- `dbt/models/gold/fontes.yml` e qualquer `source()` que use o nome antigo, sem renomear colunas da gold: isso é da tarefa 0014
+- `dbt/models/fontes.yml` e qualquer `source()` que use o nome antigo, sem renomear colunas da gold: isso é da tarefa 0014
 - `scripts/gerar_silver_local.py`, `local/glue/testar_vendas.py` e o teste do container
 - `tests/`: os testes que dependem dos nomes ou caminhos
 - `README.md`: exemplos com o nome antigo, como `financas_currency`
