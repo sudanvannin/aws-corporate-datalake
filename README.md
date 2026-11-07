@@ -29,7 +29,7 @@ AdventureWorks (CSV)   API Banco Central
 | 1 | Buckets, workgroup do Athena, orçamento e roles | Terraform escrito, ainda não aplicado |
 | 2 | Desenvolvimento local (Glue no Docker, Lambda com SAM) | Ambiente local pronto |
 | 3 | Ingestão, Parquet, catálogo e Athena | Código e Terraform escritos, ainda não aplicados |
-| 4 | Job Spark, modelos dbt e Superset | A fazer |
+| 4 | Job Spark, modelos dbt e Superset | Job Spark escrito e no Terraform, ainda não aplicado. dbt e Superset a fazer |
 | 5 | Redshift, demonstração e remoção de tudo | A fazer |
 
 ## Como aplicar a fase 1
@@ -68,6 +68,8 @@ aws stepfunctions start-execution \
 
 Cada execução baixa cerca de 45 MB da origem. O agendamento diário começa desligado: para ligá-lo, use `pipeline_schedule_state = "ENABLED"`.
 
+Depois das tabelas pequenas, o pipeline roda o job Glue de `SalesOrderHeader` e `SalesOrderDetail`. O job usa 2 DPU, com cobrança mínima de 1 minuto, a US$ 0,44 por DPU-hora: cerca de US$ 0,015 por tabela e US$ 0,03 por execução do pipeline.
+
 Quando a execução terminar, consulte uma tabela no Athena. O banco abaixo usa o valor padrão de `project`, e a consulta devolve um `QueryExecutionId`.
 
 ```bash
@@ -80,6 +82,8 @@ aws athena get-query-results --query-execution-id <QueryExecutionId>
 ```
 
 `terraform destroy` apaga tudo, inclusive os dados dos buckets. Para ter os dados de novo, aplique e rode o pipeline outra vez.
+
+A exceção são os logs do job Glue: eles vão para os grupos padrão `/aws-glue/jobs/*`, que o Terraform não cria e que sobram depois do `terraform destroy`. Apague esses grupos à mão, se quiser.
 
 ## Desenvolvimento local
 
