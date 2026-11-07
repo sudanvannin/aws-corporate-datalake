@@ -25,7 +25,7 @@ Todos os recursos e `data sources` deste arquivo têm `count = var.redshift_enab
 
 - `data "aws_vpc" "padrao"` com `default = true` e `data "aws_subnets"` dessa VPC. `data "aws_security_group"`: o `default` dessa VPC. Nenhum recurso de rede é criado.
 - `aws_redshiftserverless_namespace` `${var.project}`: `db_name = "demo"`, `admin_username = "admin_demo"`, `manage_admin_password = true`, sem `admin_user_password`, e a role abaixo em `iam_roles` e `default_iam_role_arn`.
-- `aws_redshiftserverless_workgroup` `${var.project}`: `base_capacity = 4`, `publicly_accessible = false`, `enhanced_vpc_routing = false`, subnets e grupo de segurança acima. Use `max_capacity = 4` só se a documentação oficial permitir esse valor; caso contrário, omita e relate. O limite de uso é a trava.
+- `aws_redshiftserverless_workgroup` `${var.project}`: `base_capacity = 4`, `publicly_accessible = false`, `enhanced_vpc_routing = false`, subnets e grupo de segurança acima, e `max_capacity = var.redshift_max_capacity`. A variável é `number`, com padrão 4 e validação de no mínimo 4. A documentação não confirma o valor mínimo aceito: se a AWS recusar 4, o `apply` falha sem criar o workgroup, e o README explica como escolher um valor maior.
 - `aws_redshiftserverless_usage_limit`: `usage_type = "serverless-compute"`, `period = "daily"`, `amount = 2`, `breach_action = "deactivate"`, no workgroup.
 
 ### Role do Redshift
