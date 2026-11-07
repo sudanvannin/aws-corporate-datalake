@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: fct_ordem_producao
+    description: >-
+      Uma linha por ordem de produção. dias_de_atraso é data_fim menos data_prevista, negativo se a ordem terminou antes, e nulo sem data_fim.
+    data_tests:
+      - contagem_esperada:
+          arguments:
+            esperado: 72591
+    columns:
+      - name: work_order_id
+        data_tests:
+          - unique
+          - not_null
+      - name: data_inicio
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: data
+      - name: data_fim
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: data
+      - name: data_prevista
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: data
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_produto')
+                field: product_id
+      - name: scrap_reason_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_motivo_refugo')
+                field: scrap_reason_id
+
+  - name: dim_motivo_refugo
+    description: >-
+      Motivo de refugo.
+    columns:
+      - name: scrap_reason_id
+        data_tests:
+          - unique
+          - not_null

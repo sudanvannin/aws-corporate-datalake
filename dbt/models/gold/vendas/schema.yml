@@ -1,0 +1,123 @@
+version: 2
+
+models:
+  - name: fct_vendas
+    description: >-
+      Uma linha por item de pedido. Premissa: os valores do AdventureWorks estão em USD, e line_total_brl usa a cotacao_venda de USD na data do pedido, repetindo o último Fechamento em dias sem boletim.
+    data_tests:
+      - unico_combinado:
+          arguments:
+            colunas: [sales_order_id, sales_order_detail_id]
+      - contagem_esperada:
+          arguments:
+            esperado: 121317
+    columns:
+      - name: sales_order_id
+        data_tests:
+          - not_null
+      - name: sales_order_detail_id
+        data_tests:
+          - not_null
+      - name: data_pedido
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: data
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_cliente')
+                field: customer_id
+      - name: territory_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_territorio')
+                field: territory_id
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_produto')
+                field: product_id
+      - name: special_offer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_oferta')
+                field: special_offer_id
+      - name: sales_person_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_vendedor')
+                field: sales_person_id
+      - name: line_total
+        data_tests:
+          - not_null
+      - name: cambio_usd_brl
+        data_tests:
+          - not_null
+      - name: line_total_brl
+        data_tests:
+          - not_null
+
+  - name: dim_cliente
+    description: >-
+      Cliente. tipo_cliente é loja se store_id não for nulo, senão pessoa.
+    columns:
+      - name: customer_id
+        data_tests:
+          - unique
+          - not_null
+      - name: territory_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_territorio')
+                field: territory_id
+      - name: tipo_cliente
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [loja, pessoa]
+
+  - name: dim_territorio
+    description: >-
+      Território de vendas.
+    columns:
+      - name: territory_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_vendedor
+    description: >-
+      Vendedor. Os acumulados de vendas e o bônus ficam de fora.
+    columns:
+      - name: sales_person_id
+        data_tests:
+          - unique
+          - not_null
+      - name: territory_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_territorio')
+                field: territory_id
+
+  - name: dim_oferta
+    description: >-
+      Oferta especial.
+    columns:
+      - name: special_offer_id
+        data_tests:
+          - unique
+          - not_null

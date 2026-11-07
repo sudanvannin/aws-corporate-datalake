@@ -1,0 +1,23 @@
+# Sem segredo: o target athena lê as credenciais do ambiente padrão da AWS.
+# O target local usa caminhos relativos ao diretório de execução, que é a raiz do repositório.
+datalake:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: data/dbt-local.duckdb
+      schema: gold
+      threads: 2
+      settings:
+        # Nada de extensão baixada da rede: o Parquet já vem na biblioteca.
+        autoinstall_known_extensions: false
+        autoload_known_extensions: false
+    athena:
+      type: athena
+      database: awsdatacatalog
+      schema: corp_datalake_gold
+      region_name: us-east-1
+      threads: 2
+      work_group: "{{ env_var('DBT_ATHENA_WORK_GROUP') }}"
+      s3_staging_dir: "{{ env_var('DBT_ATHENA_S3_STAGING_DIR') }}"
+      s3_data_dir: "{{ env_var('DBT_ATHENA_S3_DATA_DIR') }}"

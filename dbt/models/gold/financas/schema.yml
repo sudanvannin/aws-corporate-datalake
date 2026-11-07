@@ -1,0 +1,91 @@
+version: 2
+
+models:
+  - name: fct_cambio_diario
+    description: >-
+      Último boletim Fechamento por moeda e dia. Do primeiro ao último dia com cotação, um dia sem boletim repete o valor anterior, com dia_util falso.
+    data_tests:
+      - unico_combinado:
+          arguments:
+            colunas: [moeda, data]
+    columns:
+      - name: moeda
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_moeda')
+                field: currency_code
+      - name: data
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: data
+      - name: cotacao_compra
+        data_tests:
+          - not_null
+      - name: cotacao_venda
+        data_tests:
+          - not_null
+      - name: paridade_compra
+        data_tests:
+          - not_null
+      - name: paridade_venda
+        data_tests:
+          - not_null
+      - name: data_cotacao_origem
+        data_tests:
+          - not_null
+      - name: dia_util
+        data_tests:
+          - not_null
+
+  - name: fct_cambio_adventureworks
+    description: >-
+      Taxas de CurrencyRate, como vieram do AdventureWorks.
+    columns:
+      - name: currency_rate_id
+        data_tests:
+          - unique
+          - not_null
+      - name: currency_rate_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: data
+      - name: from_currency_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_moeda')
+                field: currency_code
+      - name: to_currency_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_moeda')
+                field: currency_code
+
+  - name: dim_moeda
+    description: >-
+      Moedas de Currency.
+    columns:
+      - name: currency_code
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_aliquota
+    description: >-
+      Alíquotas de SalesTaxRate.
+    columns:
+      - name: sales_tax_rate_id
+        data_tests:
+          - unique
+          - not_null

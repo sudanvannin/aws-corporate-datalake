@@ -1,0 +1,22 @@
+name: datalake_gold
+version: "1.0.0"
+config-version: 2
+profile: datalake
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: ["target"]
+
+flags:
+  send_anonymous_usage_stats: false
+  version_check: false
+
+models:
+  datalake_gold:
+    gold:
+      +materialized: table
+      # Só o Athena usa estas duas. O DuckDB as ignora.
+      +format: parquet
+      +write_compression: snappy

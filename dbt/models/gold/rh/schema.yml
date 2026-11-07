@@ -1,0 +1,94 @@
+version: 2
+
+models:
+  - name: dim_funcionario
+    description: >-
+      Funcionário, com cargo, contratação, situação e departamento atual. Só usa colunas da silver, que já exclui as sensíveis.
+    columns:
+      - name: employee_id
+        data_tests:
+          - unique
+          - not_null
+      - name: situacao
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [ativo, inativo]
+      - name: department_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_departamento')
+                field: department_id
+
+  - name: dim_departamento
+    description: >-
+      Departamento.
+    columns:
+      - name: department_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_turno
+    description: >-
+      Turno de trabalho.
+    columns:
+      - name: shift_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: fct_salario
+    description: >-
+      Histórico de salário. rate_change_date vai de 2006 a 2013, fora de dim_data, então não há relationship com essa dimensão.
+    data_tests:
+      - unico_combinado:
+          arguments:
+            colunas: [employee_id, rate_change_date]
+    columns:
+      - name: employee_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_funcionario')
+                field: employee_id
+      - name: rate_change_date
+        data_tests:
+          - not_null
+
+  - name: fct_lotacao
+    description: >-
+      Histórico de lotação. start_date e end_date vão de 2006 a 2013, fora de dim_data, então não há relationship com essa dimensão.
+    data_tests:
+      - unico_combinado:
+          arguments:
+            colunas: [employee_id, department_id, shift_id, start_date]
+    columns:
+      - name: employee_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_funcionario')
+                field: employee_id
+      - name: department_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_departamento')
+                field: department_id
+      - name: shift_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_turno')
+                field: shift_id
+      - name: start_date
+        data_tests:
+          - not_null

@@ -1,0 +1,5 @@
+-- A gold tem de ter as mesmas linhas e o mesmo total da silver.
+select gold.linhas as linhas_gold, silver.linhas as linhas_silver
+from (select count(*) as linhas, sum(line_total) as soma from {{ ref('fct_vendas') }}) as gold
+cross join (select count(*) as linhas, sum(line_total) as soma from {{ source('silver', 'vendas_sales_order_detail') }}) as silver
+where gold.linhas <> silver.linhas or gold.soma <> silver.soma

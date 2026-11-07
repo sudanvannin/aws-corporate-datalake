@@ -1,0 +1,82 @@
+version: 2
+
+models:
+  - name: fct_compras
+    description: >-
+      Uma linha por item de pedido de compra. Premissa: os valores do AdventureWorks estão em USD, e line_total_brl usa a cotacao_venda de USD na data do pedido, repetindo o último Fechamento em dias sem boletim.
+    data_tests:
+      - unico_combinado:
+          arguments:
+            colunas: [purchase_order_id, purchase_order_detail_id]
+      - contagem_esperada:
+          arguments:
+            esperado: 8845
+    columns:
+      - name: purchase_order_id
+        data_tests:
+          - not_null
+      - name: purchase_order_detail_id
+        data_tests:
+          - not_null
+      - name: data_pedido
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: data
+      - name: vendor_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_fornecedor')
+                field: vendor_id
+      - name: ship_method_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_metodo_envio')
+                field: ship_method_id
+      - name: employee_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_funcionario')
+                field: employee_id
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_produto')
+                field: product_id
+      - name: line_total
+        data_tests:
+          - not_null
+      - name: cambio_usd_brl
+        data_tests:
+          - not_null
+      - name: line_total_brl
+        data_tests:
+          - not_null
+
+  - name: dim_fornecedor
+    description: >-
+      Fornecedor.
+    columns:
+      - name: vendor_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_metodo_envio
+    description: >-
+      Método de envio.
+    columns:
+      - name: ship_method_id
+        data_tests:
+          - unique
+          - not_null
