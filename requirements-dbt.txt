@@ -1,4 +1,5 @@
 dbt-athena==1.11.1
 dbt-core==1.11.17
 dbt-duckdb==1.11.1
+duckdb==2.0.0
 sqlglot==30.30.0
