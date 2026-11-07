@@ -29,7 +29,7 @@ AdventureWorks (CSV)   API Banco Central
 | 1 | Buckets, workgroup do Athena, orçamento e roles | Terraform escrito, ainda não aplicado |
 | 2 | Desenvolvimento local (Glue no Docker, Lambda com SAM) | Ambiente local pronto |
 | 3 | Ingestão, Parquet, catálogo e Athena | Código e Terraform escritos, ainda não aplicados |
-| 4 | Job Spark, modelos dbt e Superset | Spark e dbt escritos, ainda não aplicados; Superset a fazer |
+| 4 | Job Spark, modelos dbt e Superset | Spark e dbt escritos, ainda não aplicados; Superset local pronto, sem conexão real ao Athena |
 | 5 | Redshift, demonstração e remoção de tudo | A fazer |
 
 ## Como aplicar a fase 1
@@ -233,6 +233,76 @@ export DBT_SILVER_SCHEMA=<banco da silver>
 O workflow `ci` roda em todo `push` e `pull_request`, com `contents: read`, sem segredo e sem acesso à AWS. Ele tem três jobs: os testes com `pytest`; `fmt`, `init -backend=false` e `validate` do Terraform 1.6.0; e `scripts/testar-dbt-local.sh`, que baixa os dados da origem a cada execução.
 
 O teste do Spark fica de fora, porque a imagem do Glue tem 12 GB. Rode `scripts/testar-spark-local.sh` na sua máquina.
+
+## Superset local
+
+O Superset roda só na sua máquina, em um container, porque na AWS seria um serviço com custo fixo. A porta fica em `127.0.0.1:8088`, e os metadados ficam em SQLite, em um volume nomeado. O dashboard `Vendas` vem dos YAMLs de `local/superset/dashboards/` e é importado a cada início do container.
+
+Rode `scripts/testar-dbt-local.sh` antes, porque o Superset lê `data/dbt-local.duckdb` em somente leitura.
+
+### Testar
+
+```bash
+scripts/testar-superset-local.sh
+```
+
+O script não precisa de nenhuma variável e não chama a AWS. Ele gera os segredos em memória, constrói a imagem, sobe o container e confere pela API o dashboard, os gráficos e a recusa de uma requisição sem autenticação. Depois, compara a soma de cada gráfico com `sum(line_total_brl)` de `fct_vendas`, valida as definições derivadas para o Athena sem importá-las, imprime `SUPERSET_LOCAL_OK` e remove o container e o volume. A imagem fica no Docker, para a próxima execução aproveitar o cache.
+
+O teste usa a porta 8088, então pare o seu Superset antes de rodá-lo.
+
+### Usar com a gold local
+
+Os dois segredos vêm do seu shell, e o compose falha se faltarem. Não os grave em arquivo.
+
+```bash
+export SUPERSET_SECRET_KEY="$(openssl rand -base64 42)"
+read -rs -p "Senha do admin: " SUPERSET_ADMIN_PASSWORD
+export SUPERSET_ADMIN_PASSWORD
+
+docker compose -f local/superset/docker-compose.yml up -d --build
+```
+
+Espere `http://127.0.0.1:8088/health` responder, o que leva alguns minutos no primeiro início. Depois, entre em `http://127.0.0.1:8088` com o usuário `admin`. O painel está em `/superset/dashboard/vendas/`.
+
+A senha e a chave ficam valendo para o volume. Para trocá-las, ou para recomeçar do zero, remova o volume:
+
+```bash
+docker compose -f local/superset/docker-compose.yml down --volumes
+```
+
+Para reconstruir a gold local, pare o container antes, com `docker compose -f local/superset/docker-compose.yml stop`, e suba de novo depois.
+
+### Usar com o Athena
+
+Depois do `terraform apply`, do pipeline e da gold, defina as duas variáveis e as credenciais temporárias da role `analyst`, e suba o container de novo. Use o workgroup principal, `athena_workgroup`, que impõe o local dos resultados e o limite por consulta.
+
+Em `~/.aws/config`:
+
+```ini
+[profile datalake-analyst]
+role_arn = <saída role_arns, chave analyst>
+source_profile = <seu perfil>
+region = us-east-1
+```
+
+Da raiz do repositório:
+
+```bash
+export ATHENA_WORK_GROUP="$(terraform -chdir=infra/terraform output -raw athena_workgroup)"
+# O bucket vem de terraform output buckets, chave athena-results
+export ATHENA_S3_STAGING_DIR="s3://<bucket athena-results>/"
+eval "$(aws configure export-credentials --profile datalake-analyst --format env)"
+
+docker compose -f local/superset/docker-compose.yml up -d
+```
+
+O compose não monta `~/.aws`: só as variáveis `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` e `AWS_SESSION_TOKEN` chegam ao container. A URL da conexão não tem credenciais.
+
+Com as duas variáveis definidas, o início do container faz uma segunda importação, feita a partir dos mesmos YAMLs. Ela cria a conexão `gold_athena` e o dashboard `Vendas (Athena)`, em `/superset/dashboard/vendas-athena/`, ao lado do dashboard local.
+
+- As credenciais expiram. Repita o `eval` e o `docker compose up -d`, que recria o container e mantém o volume.
+- A conexão já criada não muda em uma nova importação. Se o workgroup ou o bucket mudar, remova o volume com `down --volumes`.
+- Depois do `terraform destroy`, a conexão continua no volume, mas as consultas falham. Remova o volume, ou use só o dashboard local.
 
 ## Regras de custo
 
