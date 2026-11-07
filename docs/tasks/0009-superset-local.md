@@ -24,7 +24,7 @@ Ter o Superset rodando localmente no Docker, com um dashboard de vendas provisio
 ## Contratos
 
 ### Imagem
-`local/superset/Dockerfile` parte de `apache/superset:<X.Y.Z>`, a última versão estável publicada há pelo menos duas semanas, fixada por versão exata. Instala, com versões fixadas, `PyAthena` e `duckdb-engine`, além de `duckdb==2.0.0`, a mesma versão do dbt. Sem `latest`.
+`local/superset/Dockerfile` parte de `apache/superset:<X.Y.Z>-py312`, a última versão estável publicada há pelo menos duas semanas, fixada por versão exata e digest. A variante `py312` é necessária porque o `duckdb` 2.0.0 exige Python 3.11 ou mais. Instala, com versões fixadas, `PyAthena` e `duckdb-engine`, além de `duckdb==2.0.0`, a mesma versão do dbt. Sem `latest`.
 
 ### Compose
 - Um único serviço, `superset`, com `ports: 127.0.0.1:8088:8088`, só na interface local.
@@ -40,7 +40,7 @@ Ter o Superset rodando localmente no Docker, com um dashboard de vendas provisio
 - `scripts/testar-superset-local.sh` nunca define essas variáveis, e nenhuma chamada à AWS acontece.
 
 ### Dashboard
-`Vendas`, sobre `gold_local`, com datasets de `fct_vendas`, `dim_data`, `dim_produto` e `dim_territorio`. Gráficos:
+`Vendas`, sobre `gold_local`, com datasets de `fct_vendas`, `dim_data`, `dim_produto` e `dim_territorio`, e o dataset virtual `vendas_por_dimensao`, porque um gráfico lê um único dataset. Gráficos:
 1. Receita em BRL por mês: linha, `sum(line_total_brl)` por `ano_mes`.
 2. Receita em BRL por categoria de produto: barras.
 3. Receita em BRL por território: barras.
