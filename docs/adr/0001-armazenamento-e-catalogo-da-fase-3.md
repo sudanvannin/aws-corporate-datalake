@@ -27,10 +27,12 @@ O AdventureWorks é um conjunto estático: não há cargas incrementais nem CDC.
 - Reprocessar é repetir a carga: não há lógica de merge.
 - Duas execuções simultâneas da mesma tabela terminam com o resultado de uma delas, completo. Como a entrada é a mesma, o resultado também é.
 - A raw guarda as colunas sensíveis das tabelas ingeridas. Os dados são fictícios, e a role `analyst` não lê a raw.
+- A quarentena fica no bucket silver e guarda a linha original rejeitada, inclusive colunas sensíveis, porque sem ela não há diagnóstico. Por isso, a role `analyst` não pode ler `_quarentena/`. As tabelas do catálogo não apontam para essa pasta.
 - Se o projeto ganhar fontes transacionais ou tabelas grandes, esta decisão precisa ser revista.
 
 ## Critérios de verificação
 - O código da ingestão só monta URLs com o commit fixado.
 - Uma segunda carga com o mesmo `load_date` deixa um único objeto, com o mesmo conteúdo.
 - Nenhum recurso `aws_glue_crawler` existe em `infra/terraform/`.
-- A silver não tem as colunas marcadas como sensíveis no contrato.
+- As tabelas da silver não têm as colunas marcadas como sensíveis no contrato.
+- A política da role `analyst` nega `s3:GetObject` em `_quarentena/*`.

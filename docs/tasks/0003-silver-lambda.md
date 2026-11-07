@@ -51,7 +51,7 @@ Colunas calculadas presentes no arquivo fazem parte do contrato e são anulávei
 - Linha rejeitada: número de colunas diferente do contrato, valor que não converte, escala maior que a do tipo (nunca arredondar), ou nulo em coluna não anulável.
 - Duplicata: mesma chave natural de uma linha válida anterior. A primeira fica. As demais vão para a quarentena com o motivo `duplicata`.
 - Toda linha lida termina em exatamente um destino: `lidas = gravadas + rejeitadas`, em que `rejeitadas` inclui as duplicatas.
-- A silver acrescenta `_load_date` (`date`, não nula), a data da carga de origem.
+- A silver acrescenta `load_date` (`date`, não nula), a data da carga de origem.
 
 ### PTAX
 A tabela `ptax_cotacao` junta todos os objetos de `bcb/ptax/`, em todas as moedas e datas de carga. Ela é recriada por inteiro a cada execução.
@@ -66,7 +66,7 @@ A tabela `ptax_cotacao` junta todos os objetos de `bcb/ptax/`, em todas as moeda
 | `cotacao_venda` | `decimal(13,5)` | não | `cotacaoVenda` |
 | `paridade_compra` | `decimal(13,5)` | não | `paridadeCompra` |
 | `paridade_venda` | `decimal(13,5)` | não | `paridadeVenda` |
-| `_load_date` | `date` | não | `load_date=` do caminho |
+| `load_date` | `date` | não | `load_date=` do caminho |
 
 - Os números do JSON são lidos como `Decimal`, nunca como `float`.
 - A chave é `moeda`, `data_hora_cotacao` e `tipo_boletim`, comparando o texto original da data e hora. Quando a mesma chave aparece em objetos diferentes, fica o registro do maior `load_date` e, no empate, o da maior chave no S3. Isso não é rejeição: as janelas se sobrepõem de propósito, e o retorno conta esses casos em `sobrepostas`.
@@ -115,7 +115,7 @@ Rode com o `.venv` do projeto, depois de instalar `requirements-dev.txt`.
 
 1. `.venv/Scripts/python -m pytest` passa sem rede e sem credenciais reais.
 2. `.venv/Scripts/python -m pytest -m rede` passa: para as 23 tabelas, com os arquivos reais do commit fixado, zero rejeições, nenhuma duplicata e `lidas` igual ao número de linhas do arquivo. Se os dados reais violarem o contrato, relate a tabela, a linha e o motivo em vez de afrouxar a regra.
-3. Teste com o `pyarrow` lê de volta o Parquet e confere, para `Currency`, `Employee` e o PTAX: nomes, tipos, valores e `_load_date`. `Employee` não pode ter as colunas excluídas, e nenhuma tabela pode ter `rowguid`.
+3. Teste com o `pyarrow` lê de volta o Parquet e confere, para `Currency`, `Employee` e o PTAX: nomes, tipos, valores e `load_date`. `Employee` não pode ter as colunas excluídas, e nenhuma tabela pode ter `rowguid`.
 4. Teste por regra de rejeição: colunas a mais e a menos, inteiro inválido, decimal com escala maior, data inválida, booleano fora de `0` e `1`, nulo proibido e duplicata. Cada caso confere motivo, contagem e `lidas = gravadas + rejeitadas`.
 5. Teste de limite: acima de 1%, há quarentena, nenhum Parquet novo, catálogo intacto e silver anterior preservada. Exatamente 1% passa.
 6. Teste de reexecução: mesma entrada duas vezes dá as mesmas linhas, um único Parquet e uma única tabela no Glue. Uma reexecução sem rejeições apaga a quarentena anterior.
