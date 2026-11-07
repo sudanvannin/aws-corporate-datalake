@@ -1,17 +1,18 @@
--- 2022-01-01 é sábado, 2022-01-03 é segunda, e o período tem 1.826 dias.
+-- 2006-01-01 é domingo, 2022-01-01 é sábado, 2022-01-03 é segunda, e o período tem 7.670 dias.
 select 'contagem' as problema
 from (
   select count(*) as dias, min(data) as primeira, max(data) as ultima
   from {{ ref('dim_data') }}
 ) as periodo
-where dias <> 1826 or primeira <> date '2022-01-01' or ultima <> date '2026-12-31'
+where dias <> 7670 or primeira <> date '2006-01-01' or ultima <> date '2026-12-31'
 
 union all
 
 select 'dia da semana' as problema
 from {{ ref('dim_data') }}
 where
-  (data = date '2022-01-01' and (dia_semana_iso <> 6 or not fim_de_semana))
+  (data = date '2006-01-01' and (dia_semana_iso <> 7 or not fim_de_semana))
+  or (data = date '2022-01-01' and (dia_semana_iso <> 6 or not fim_de_semana))
   or (data = date '2022-01-02' and (dia_semana_iso <> 7 or not fim_de_semana))
   or (data = date '2022-01-03' and (dia_semana_iso <> 1 or fim_de_semana))
   or fim_de_semana <> (dia_semana_iso >= 6)

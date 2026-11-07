@@ -3,7 +3,7 @@ version: 2
 models:
   - name: dim_data
     description: >-
-      Um dia por linha, de 2022-01-01 a 2026-12-31. dia_semana_iso vai de segunda, 1, a domingo, 7.
+      Um dia por linha, de 2006-01-01 a 2026-12-31, porque as datas de RH começam em 2006. dia_semana_iso vai de segunda, 1, a domingo, 7.
     columns:
       - name: data
         data_tests:

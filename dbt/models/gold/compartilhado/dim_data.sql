@@ -1,6 +1,6 @@
 with datas as (
   select cast(data as date) as data
-  from {{ sequencia_de_datas('2022-01-01', '2026-12-31') }}
+  from {{ sequencia_de_datas('2006-01-01', '2026-12-31') }}
 )
 
 select

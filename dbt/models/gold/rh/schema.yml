@@ -43,7 +43,7 @@ models:
 
   - name: fct_salario
     description: >-
-      Histórico de salário. rate_change_date vai de 2006 a 2013, fora de dim_data, então não há relationship com essa dimensão.
+      Histórico de salário, com a data de cada mudança.
     data_tests:
       - unico_combinado:
           arguments:
@@ -59,10 +59,14 @@ models:
       - name: rate_change_date
         data_tests:
           - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: data
 
   - name: fct_lotacao
     description: >-
-      Histórico de lotação. start_date e end_date vão de 2006 a 2013, fora de dim_data, então não há relationship com essa dimensão.
+      Histórico de lotação. end_date é nulo na lotação atual.
     data_tests:
       - unico_combinado:
           arguments:
@@ -92,3 +96,13 @@ models:
       - name: start_date
         data_tests:
           - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: data
+      - name: end_date
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: data
