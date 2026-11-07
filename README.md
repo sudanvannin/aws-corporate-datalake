@@ -73,6 +73,8 @@ python -m venv .venv-sam
 .venv-sam/bin/python -m pip install -r requirements-sam.txt
 ```
 
+No WSL, crie os venvs no próprio Linux, porque `scripts/smoke-local.sh` recusa os do Windows.
+
 Rode os smoke tests: pytest, Spark no container do Glue e Lambda com `sam local invoke`.
 
 ```bash
