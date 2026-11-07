@@ -28,7 +28,7 @@ AdventureWorks (CSV)   API Banco Central
 |---|---|---|
 | 1 | Buckets, workgroup do Athena, orçamento e roles | Terraform escrito, ainda não aplicado |
 | 2 | Desenvolvimento local (Glue no Docker, Lambda com SAM) | Ambiente local pronto |
-| 3 | Ingestão, Parquet, catálogo e Athena | A fazer |
+| 3 | Ingestão, Parquet, catálogo e Athena | Código e Terraform escritos, ainda não aplicados |
 | 4 | Job Spark, modelos dbt e Superset | A fazer |
 | 5 | Redshift, demonstração e remoção de tudo | A fazer |
 
@@ -51,6 +51,35 @@ terraform destroy
 ```
 
 O state fica local nesta fase e não vai para o Git.
+
+## Como rodar o pipeline
+
+Depois do `terraform apply`, inicie uma execução em `infra/terraform`. Sem `load_date`, o pipeline usa a data UTC do início da execução. Repetir o mesmo `load_date` reprocessa essa carga.
+
+```bash
+aws stepfunctions start-execution \
+  --state-machine-arn "$(terraform output -raw state_machine_arn)"
+
+# Ou com uma data de carga definida
+aws stepfunctions start-execution \
+  --state-machine-arn "$(terraform output -raw state_machine_arn)" \
+  --input '{"load_date": "2026-11-07"}'
+```
+
+Cada execução baixa cerca de 45 MB da origem. O agendamento diário começa desligado: para ligá-lo, use `pipeline_schedule_state = "ENABLED"`.
+
+Quando a execução terminar, consulte uma tabela no Athena. O banco abaixo usa o valor padrão de `project`, e a consulta devolve um `QueryExecutionId`.
+
+```bash
+aws athena start-query-execution \
+  --work-group "$(terraform output -raw athena_workgroup)" \
+  --query-execution-context Database=corp_datalake_silver \
+  --query-string "SELECT * FROM financas_currency LIMIT 10"
+
+aws athena get-query-results --query-execution-id <QueryExecutionId>
+```
+
+`terraform destroy` apaga tudo, inclusive os dados dos buckets. Para ter os dados de novo, aplique e rode o pipeline outra vez.
 
 ## Desenvolvimento local
 
