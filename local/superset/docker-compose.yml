@@ -1,0 +1,38 @@
+name: superset-local
+
+services:
+  superset:
+    build: .
+    image: corp-datalake-superset:local
+    ports:
+      - "127.0.0.1:8088:8088"
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?}
+      # Sem valor: só chegam ao container se estiverem definidas no shell.
+      AWS_ACCESS_KEY_ID:
+      AWS_SECRET_ACCESS_KEY:
+      AWS_SESSION_TOKEN:
+      ATHENA_S3_STAGING_DIR:
+      ATHENA_WORK_GROUP:
+    volumes:
+      - metadados:/app/superset_home
+      - type: bind
+        source: ../../data/dbt-local.duckdb
+        target: /data/dbt-local.duckdb
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./dashboards
+        target: /app/dashboards
+        read_only: true
+        bind:
+          create_host_path: false
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  metadados:
