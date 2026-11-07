@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Instala as dependências
+        run: python -m pip install -r requirements-dev.txt
+      - name: Roda os testes
+        run: python -m pytest
+
+  terraform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.6.0
+          terraform_wrapper: false
+      - name: Confere a formatação
+        run: terraform fmt -check -recursive infra/terraform
+      - name: Inicia sem backend
+        run: terraform -chdir=infra/terraform init -backend=false -input=false
+      - name: Valida
+        run: terraform -chdir=infra/terraform validate
+
+  # O teste do Spark fica de fora, porque a imagem do Glue tem 12 GB.
+  dbt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Cria o .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements-dev.txt
+      - name: Cria o .venv-dbt
+        run: |
+          python -m venv .venv-dbt
+          .venv-dbt/bin/python -m pip install -r requirements-dbt.txt
+      - name: Testa a gold localmente
+        run: scripts/testar-dbt-local.sh

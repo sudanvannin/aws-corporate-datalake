@@ -1,0 +1,43 @@
+name: dbt gold
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  gold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # Antes de tudo. Quem de fato barra outra branch é o sub exato na confiança da role.
+      - name: Recusa outra branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Este workflow só roda na main."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Cria o .venv-dbt
+        run: |
+          python -m venv .venv-dbt
+          .venv-dbt/bin/python -m pip install -r requirements-dbt.txt
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_DBT_ROLE_ARN }}
+          aws-region: us-east-1
+          role-duration-seconds: 3600
+      - name: Roda a gold no Athena
+        env:
+          DBT_ATHENA_WORK_GROUP: ${{ vars.DBT_ATHENA_WORK_GROUP }}
+          DBT_ATHENA_S3_STAGING_DIR: ${{ vars.DBT_ATHENA_S3_STAGING_DIR }}
+          DBT_ATHENA_S3_DATA_DIR: ${{ vars.DBT_ATHENA_S3_DATA_DIR }}
+          # Sem o padrão, uma variável não definida chegaria vazia e anularia o padrão do dbt.
+          DBT_SILVER_SCHEMA: ${{ vars.DBT_SILVER_SCHEMA || 'corp_datalake_silver' }}
+        run: .venv-dbt/bin/dbt build --project-dir dbt --profiles-dir dbt --target athena
