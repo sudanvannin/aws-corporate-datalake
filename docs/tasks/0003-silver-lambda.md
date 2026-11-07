@@ -94,7 +94,7 @@ Retorno:
 - `_quarentena/adventureworks/<tabela_em_snake_case>/load_date=AAAA-MM-DD/rejeitadas.jsonl`
 - `_quarentena/bcb/ptax_cotacao/rejeitadas.jsonl`
 
-Cada linha da quarentena é um JSON com `linha` (número, a partir de 1, ou a chave de origem no PTAX), `motivo` e `conteudo` (o texto original).
+Cada linha da quarentena é um JSON com `linha` (número, a partir de 1, ou a chave de origem no PTAX), `motivo` e `conteudo`. No AdventureWorks, `conteudo` é o texto original. No PTAX, é o registro reserializado, com os números como vieram, e a referência byte a byte é o objeto na raw, indicado em `linha`.
 
 ### Quarentena e limite
 - Sem rejeições, um arquivo de quarentena anterior no mesmo caminho é apagado, para a reexecução não deixar resíduo.
@@ -123,5 +123,5 @@ Rode com o `.venv` do projeto, depois de instalar `requirements-dev.txt`.
 8. Teste de catálogo com `mock_aws`: a tabela é criada, é atualizada na segunda execução e tem `Location`, tipos, SerDe e parâmetros esperados.
 9. Teste de evento inválido, incluindo `SalesOrderHeader`, `SalesOrderDetail` e campo desconhecido, sem nenhuma chamada ao S3.
 10. Teste de ordem: se o catálogo falhar, o erro aparece e o Parquet já gravado é o da entrada atual; se o `PutObject` do Parquet falhar, o catálogo não é chamado.
-11. `git diff --name-only main...HEAD` lista só arquivos do escopo.
+11. `git diff --name-only main...HEAD` lista só arquivos do escopo, mais a tarefa e o ADR 0001, nos commits do arquiteto.
 12. `git status --short` termina vazio.
