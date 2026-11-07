@@ -22,6 +22,12 @@ locals {
     "arn:aws:glue:${var.aws_region}:${local.account_id}:database/${local.db_prefix}_*",
     "arn:aws:glue:${var.aws_region}:${local.account_id}:table/${local.db_prefix}_*/*",
   ]
+
+  glue_catalog_arn         = "arn:aws:glue:${var.aws_region}:${local.account_id}:catalog"
+  glue_silver_database_arn = aws_glue_catalog_database.camada["silver"].arn
+  glue_silver_tables_arn   = "arn:aws:glue:${var.aws_region}:${local.account_id}:table/${aws_glue_catalog_database.camada["silver"].name}/*"
+  glue_gold_database_arn   = aws_glue_catalog_database.camada["gold"].arn
+  glue_gold_tables_arn     = "arn:aws:glue:${var.aws_region}:${local.account_id}:table/${aws_glue_catalog_database.camada["gold"].name}/*"
 }
 
 # Ingestão: só escreve na camada raw.
@@ -279,4 +285,131 @@ resource "aws_iam_role_policy" "scheduler" {
   name   = "start-pipeline"
   role   = aws_iam_role.scheduler.id
   policy = data.aws_iam_policy_document.scheduler.json
+}
+
+# dbt: lê a silver, reconstrói a gold e guarda os resultados em athena-results/dbt/.
+# Só existe um provedor desse tipo por conta. O README explica como importar um já existente.
+resource "aws_iam_openid_connect_provider" "github" {
+  count = var.github_repository == null ? 0 : 1
+
+  url            = "https://token.actions.githubusercontent.com"
+  client_id_list = ["sts.amazonaws.com"]
+}
+
+data "aws_iam_policy_document" "assume_dbt" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${local.account_id}:root"]
+    }
+  }
+
+  # Só o branch main deste repositório. Um environment no job mudaria o sub e seria recusado.
+  dynamic "statement" {
+    for_each = aws_iam_openid_connect_provider.github
+
+    content {
+      actions = ["sts:AssumeRoleWithWebIdentity"]
+
+      principals {
+        type        = "Federated"
+        identifiers = [statement.value.arn]
+      }
+
+      condition {
+        test     = "StringEquals"
+        variable = "token.actions.githubusercontent.com:aud"
+        values   = ["sts.amazonaws.com"]
+      }
+
+      condition {
+        test     = "StringEquals"
+        variable = "token.actions.githubusercontent.com:sub"
+        values   = ["repo:${var.github_repository}:ref:refs/heads/main"]
+      }
+    }
+  }
+}
+
+data "aws_iam_policy_document" "dbt" {
+  statement {
+    actions = [
+      "athena:GetWorkGroup",
+      "athena:StartQueryExecution",
+      "athena:StopQueryExecution",
+      "athena:GetQueryExecution",
+      "athena:GetQueryResults",
+    ]
+    resources = [aws_athena_workgroup.dbt.arn]
+  }
+
+  statement {
+    actions = local.glue_read_actions
+    resources = [
+      local.glue_catalog_arn,
+      local.glue_silver_database_arn,
+      local.glue_silver_tables_arn,
+      local.glue_gold_database_arn,
+      local.glue_gold_tables_arn,
+    ]
+  }
+
+  # O catálogo está aqui porque o Glue exige permissão no recurso e em seus ancestrais. Sozinho,
+  # ele não libera escrita em outro banco, que também exigiria o ARN do banco e o da tabela.
+  statement {
+    actions = [
+      "glue:CreateTable",
+      "glue:UpdateTable",
+      "glue:DeleteTable",
+      "glue:BatchDeletePartition",
+      "glue:DeletePartition",
+    ]
+    resources = [
+      local.glue_catalog_arn,
+      local.glue_gold_database_arn,
+      local.glue_gold_tables_arn,
+    ]
+  }
+
+  statement {
+    actions   = ["s3:ListBucket", "s3:GetBucketLocation"]
+    resources = [local.silver_arn, local.gold_arn, local.results_arn]
+  }
+
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${local.silver_arn}/*"]
+  }
+
+  # A quarentena guarda a linha original, com colunas sensíveis (ADR 0001).
+  statement {
+    effect    = "Deny"
+    actions   = ["s3:GetObject"]
+    resources = ["${local.silver_arn}/_quarentena/*"]
+  }
+
+  # O adaptador apaga os objetos antes de recriar cada tabela.
+  statement {
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload"]
+    resources = ["${local.gold_arn}/*"]
+  }
+
+  statement {
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:AbortMultipartUpload"]
+    resources = ["${local.results_arn}/dbt/*"]
+  }
+}
+
+resource "aws_iam_role" "dbt" {
+  name                 = "${var.project}-dbt"
+  assume_role_policy   = data.aws_iam_policy_document.assume_dbt.json
+  max_session_duration = 3600
+}
+
+resource "aws_iam_role_policy" "dbt" {
+  name   = "data-access"
+  role   = aws_iam_role.dbt.id
+  policy = data.aws_iam_policy_document.dbt.json
 }

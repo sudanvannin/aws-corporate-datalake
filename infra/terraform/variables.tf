@@ -53,3 +53,14 @@ variable "pipeline_schedule_state" {
     error_message = "pipeline_schedule_state precisa ser ENABLED ou DISABLED."
   }
 }
+
+variable "github_repository" {
+  description = "Repositório, no formato dono/repo, cujo branch main pode assumir a role dbt por OIDC. Sem ele, nada de OIDC é criado."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.github_repository == null || can(regex("^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", var.github_repository))
+    error_message = "github_repository precisa estar no formato dono/repo, sem curinga."
+  }
+}
