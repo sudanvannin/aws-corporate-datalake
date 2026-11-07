@@ -30,7 +30,7 @@ AdventureWorks (CSV)   API Banco Central
 | 2 | Desenvolvimento local (Glue no Docker, Lambda com SAM) | Ambiente local pronto |
 | 3 | Ingestão, Parquet, catálogo e Athena | Código e Terraform escritos, ainda não aplicados |
 | 4 | Job Spark, modelos dbt e Superset | Spark e dbt escritos, ainda não aplicados; Superset local pronto, sem conexão real ao Athena |
-| 5 | Redshift, demonstração e remoção de tudo | A fazer |
+| 5 | Redshift, demonstração e remoção de tudo | Terraform e verificação da remoção escritos, ainda não aplicados; SQL da demonstração a fazer |
 
 ## Como aplicar a fase 1
 
@@ -303,6 +303,71 @@ Com as duas variáveis definidas, o início do container faz uma segunda importa
 - As credenciais expiram. Repita o `eval` e o `docker compose up -d`, que recria o container e mantém o volume.
 - A conexão já criada não muda em uma nova importação. Se o workgroup ou o bucket mudar, remova o volume com `down --volumes`.
 - Depois do `terraform destroy`, a conexão continua no volume, mas as consultas falham. Remova o volume, ou use só o dashboard local.
+
+## Demonstração com Redshift
+
+O Redshift Serverless só existe na demonstração, com `redshift_enabled = true`. Com o padrão, `false`, nenhum recurso dele é criado. A decisão está no [ADR 0002](docs/adr/0002-redshift-somente-na-demonstracao.md).
+
+**Custo:** cada RPU-hora custa US$ 0,36 em `us-east-1`, com cobrança mínima de 60 segundos por uso. Em 4 RPU, isso dá US$ 1,44 por hora de uso. O limite de uso é de 2 RPU-hora por dia, com a ação `deactivate`, o que dá cerca de US$ 0,72 por dia. A senha fica no Secrets Manager, por menos de US$ 0,02 por dia, e o Spectrum cobra US$ 5 por TB lido.
+
+**O que a trava não garante:**
+
+- A AWS confere o limite periodicamente, então o gasto pode passar um pouco dele.
+- A capacidade base é de 4 RPU, sem teto declarado, porque a documentação não diz que `max_capacity = 4` é aceito. O Redshift pode escalar acima de 4 RPU, e aí os 2 RPU-hora acabam mais rápido.
+- O alerta de orçamento só avisa: ele não bloqueia gastos.
+
+Por isso, apagar no mesmo dia continua obrigatório.
+
+**Para ligar**, em `infra/terraform`. A conta precisa ter a VPC padrão, com subnets em 3 zonas diferentes. Sem ela, o `apply` falha.
+
+```bash
+terraform apply -var redshift_enabled=true
+terraform output redshift_workgroup
+terraform output redshift_database
+```
+
+O workgroup não tem acesso público: o acesso é pela Data API ou pelo Query Editor v2. A saída `redshift_admin_secret_arn` aponta para o segredo com a senha, que é gerenciado pelo Redshift. Com a variável desligada, as três saídas são `null`.
+
+O SQL da demonstração ainda não existe neste repositório: ele é a próxima tarefa da fase 5.
+
+**Para desligar no mesmo dia**, aplique sem a variável. Isso apaga só o Redshift e mantém o resto do projeto:
+
+```bash
+terraform apply
+```
+
+Se `redshift_enabled` estiver em `terraform.tfvars`, deixe-a em `false`, porque o arquivo vale quando a variável não vem pela linha de comando.
+
+## Como remover tudo
+
+Em `infra/terraform`, apague tudo e depois confira. O script funciona de qualquer diretório:
+
+```bash
+terraform destroy
+../../scripts/verificar-remocao.sh
+```
+
+O script usa só comandos de leitura da AWS CLI, em `us-east-1`, com as credenciais do seu shell. Para outro projeto, passe o nome, como em `verificar-remocao.sh meu-projeto`, ou defina `PROJETO`. O padrão é `corp-datalake`.
+
+| Código | Significado | O que fazer |
+|---|---|---|
+| 0 | Imprime `REMOCAO_OK`: nada sobrou | Nada |
+| 1 | Lista o que sobrou | Rode `terraform destroy` de novo. A API de tags pode trazer um recurso recém-apagado por um tempo: se ele já não existe, repita a verificação em alguns minutos |
+| 2 | A AWS CLI falhou, por exemplo, por falta de credenciais ou de permissão | Corrija o acesso e rode de novo. Nada foi verificado |
+
+Se o Redshift aparecer na lista, resolva primeiro, porque é o único recurso do projeto com custo por hora.
+
+**Grupos de log do Glue:** os grupos `/aws-glue/jobs/*` não são do Terraform e sobram depois do `destroy`. O script só avisa sobre eles, e o código de saída continua 0. Eles podem servir a outros jobs da conta. Se não servirem, apague à mão. O `MSYS_NO_PATHCONV` impede o Git Bash de trocar o nome do grupo por um caminho do Windows, e não faz nada no Linux.
+
+```bash
+MSYS_NO_PATHCONV=1 aws logs delete-log-group --log-group-name /aws-glue/jobs/output --region us-east-1
+MSYS_NO_PATHCONV=1 aws logs delete-log-group --log-group-name /aws-glue/jobs/error --region us-east-1
+MSYS_NO_PATHCONV=1 aws logs delete-log-group --log-group-name /aws-glue/jobs/logs-v2 --region us-east-1
+```
+
+**Provedor OIDC:** o `terraform destroy` também apaga o provedor OIDC do GitHub, se ele estiver no state, mesmo que outro repositório da conta o use. Nesse caso, veja o `terraform state rm` em [Rodar pelo GitHub Actions](#rodar-pelo-github-actions) e rode-o antes do `destroy`.
+
+**Segredos do Query Editor:** se você guardou credenciais no Query Editor, ele pode ter criado um segredo com o prefixo `redshiftqueryeditor`, que é cobrado. O script só encontra esse segredo se o nome dele tiver o nome do projeto ou se ele tiver a tag do projeto. Confira e apague à mão, se for o caso.
 
 ## Regras de custo
 
