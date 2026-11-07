@@ -30,7 +30,7 @@ AdventureWorks (CSV)   API Banco Central
 | 2 | Desenvolvimento local (Glue no Docker, Lambda com SAM) | Ambiente local pronto |
 | 3 | Ingestão, Parquet, catálogo e Athena | Código e Terraform escritos, ainda não aplicados |
 | 4 | Job Spark, modelos dbt e Superset | Spark e dbt escritos, ainda não aplicados; Superset local pronto, sem conexão real ao Athena |
-| 5 | Redshift, demonstração e remoção de tudo | Terraform e verificação da remoção escritos, ainda não aplicados; SQL da demonstração a fazer |
+| 5 | Redshift, demonstração e remoção de tudo | Terraform e scripts escritos, ainda não aplicados |
 
 ## Como aplicar a fase 1
 
@@ -335,7 +335,27 @@ Essa escolha é sua, porque aumenta o custo: cada RPU-hora continua a US$ 0,36, 
 
 O workgroup não tem acesso público: o acesso é pela Data API ou pelo Query Editor v2. A saída `redshift_admin_secret_arn` aponta para o segredo com a senha, que é gerenciado pelo Redshift. Com a variável desligada, as três saídas são `null`.
 
-O SQL da demonstração ainda não existe neste repositório: ele é a próxima tarefa da fase 5.
+**Para rodar a demonstração**, a partir da raiz do repositório e com a gold já criada na AWS. O script usa a AWS CLI v2, com as credenciais do seu shell:
+
+```bash
+export REDSHIFT_WORKGROUP="$(terraform -chdir=infra/terraform output -raw redshift_workgroup)"
+export REDSHIFT_SECRET_ARN="$(terraform -chdir=infra/terraform output -raw redshift_admin_secret_arn)"
+scripts/rodar-demo-redshift.sh
+```
+
+O script só chama a Data API, em `us-east-1`, e passa à API só o ARN do segredo: o valor da senha nunca é lido. Ele roda um comando por vez, primeiro [`carga.sql`](scripts/redshift/carga.sql), que cria o schema externo sobre a gold e as tabelas em `demo`, e depois [`consultas.sql`](scripts/redshift/consultas.sql), cujos resultados imprime. No fim, compara `count(*)` e `sum(line_total_brl)` de `demo.fct_vendas` com os de `gold_externo.fct_vendas`. A carga recria as tabelas, então pode ser repetida. O script espera até 10 minutos por comando, e `REDSHIFT_LIMITE_SEGUNDOS` muda esse limite.
+
+| Código | Significado | O que fazer |
+|---|---|---|
+| 0 | Imprime `REDSHIFT_DEMO_OK`: as contagens e as somas são iguais | Desligar o Redshift |
+| 1 | Um comando falhou ou passou do limite, ou a reconciliação divergiu. A mensagem diz qual e o script não segue para o próximo | Corrija e rode de novo. Se o limite foi excedido, a mensagem traz o comando para cancelar o que ainda estiver rodando |
+| 2 | `REDSHIFT_WORKGROUP` ou `REDSHIFT_SECRET_ARN` ausente ou inválida. Nada foi executado | Defina-as como acima |
+
+Em qualquer caso depois da validação, inclusive nas falhas, o script termina com o comando para desligar o Redshift.
+
+**Custo de uma execução completa:** não há um valor exato, porque a AWS cobra pelo tempo em que o workgroup fica ativo, com pelo menos 60 segundos por uso. Em 4 RPU, a US$ 1,44 por hora, isso dá ao menos US$ 0,024 por minuto ativo. São 16 comandos. Se todos couberem em um só período de 5 minutos, o custo fica perto de US$ 0,12. Se cada um for cobrado à parte, com o mínimo de 60 segundos, fica perto de US$ 0,38. Comandos mais lentos custam mais. O Spectrum soma US$ 5 por TB lido, e a gold tem poucos MB.
+
+**Para testar o SQL sem a AWS**, rode `scripts/testar-redshift-local.sh`, depois de `scripts/testar-dbt-local.sh`. Ele valida os dois arquivos com o `sqlglot`, no dialeto `redshift`, roda as consultas em DuckDB sobre a gold local e confere os totais. O `sqlglot` não conhece `create external schema`, então esse comando só tem o texto comparado com o esperado.
 
 **Para desligar no mesmo dia**, aplique sem a variável. Isso apaga só o Redshift e mantém o resto do projeto:
 
