@@ -24,7 +24,9 @@ Ter o job Glue Spark que leva `SalesOrderHeader` e `SalesOrderDetail` da raw à 
 ## Contratos
 
 ### Regras
-As regras são as da tarefa 0003, sem cópia: conversão de valores e rejeição usam as mesmas funções da Lambda. O executor não pode depender de `boto3`. Se o `pyarrow` não existir na imagem do Glue, ou se a importação de `datalake.transformacao` não funcionar lá, extraia as regras puras para `datalake/regras.py` e faça a Lambda importar de lá.
+As regras são as da tarefa 0003, sem cópia: conversão de valores e rejeição usam as mesmas funções da Lambda. O executor não pode depender de `boto3`. Por isso, as regras puras ficam em `datalake/regras.py`, que entra no escopo, e a Lambda importa de lá.
+
+Decisão do arquiteto depois da entrega: o Parquet do Spark e o da Lambda podem diferir nestes metadados, com valores iguais. O Spark grava `TIMESTAMP(MILLIS,true)`, e a Lambda grava milissegundos sem fuso. O Spark grava tudo como `optional`, e a Lambda grava `required` nas colunas não anuláveis. A leitura dos horários no Athena fica para conferir na primeira consulta real.
 
 ### Argumentos do job
 `--TABELA` (`SalesOrderHeader` ou `SalesOrderDetail`), `--LOAD_DATE`, `--BUCKET_RAW`, `--BUCKET_SILVER` e `--GLUE_DATABASE_SILVER`. Lidos com `awsglue.utils.getResolvedOptions`. O job termina com falha em caso de argumento inválido e tabela fora de `TABELAS_SPARK`.
