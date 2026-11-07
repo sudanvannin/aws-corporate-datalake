@@ -29,7 +29,7 @@ AdventureWorks (CSV)   API Banco Central
 | 1 | Buckets, workgroup do Athena, orçamento e roles | Terraform escrito, ainda não aplicado |
 | 2 | Desenvolvimento local (Glue no Docker, Lambda com SAM) | Ambiente local pronto |
 | 3 | Ingestão, Parquet, catálogo e Athena | Código e Terraform escritos, ainda não aplicados |
-| 4 | Job Spark, modelos dbt e Superset | Job Spark escrito e no Terraform, ainda não aplicado. dbt e Superset a fazer |
+| 4 | Job Spark, modelos dbt e Superset | Spark e dbt escritos, ainda não aplicados; Superset a fazer |
 | 5 | Redshift, demonstração e remoção de tudo | A fazer |
 
 ## Como aplicar a fase 1
@@ -146,12 +146,80 @@ O script funciona de qualquer diretório do repositório e faz o seguinte:
 
 Para rodar o dbt à mão no target `local`, fique na raiz do repositório, porque os caminhos `data/...` são relativos ao diretório de execução.
 
-Para rodar no Athena, é preciso ter feito o `terraform apply`, rodado o pipeline e ter credenciais de uma role com acesso à silver e à gold. Use um workgroup que não imponha o local dos resultados: o workgroup `athena_workgroup` impõe, e as tabelas não iriam para o bucket gold. Rode da raiz do repositório:
+### Saídas do Terraform
+
+O dbt tem um workgroup e uma role próprios. Os dois existem depois do `terraform apply`, e a gold só tem o que construir depois de o pipeline rodar.
+
+| Saída | O que é | Variável do dbt |
+|---|---|---|
+| `dbt_role_arn` | Role que lê a silver e reconstrói a gold | `AWS_DBT_ROLE_ARN`, só no GitHub |
+| `dbt_workgroup` | Workgroup do dbt | `DBT_ATHENA_WORK_GROUP` |
+| `dbt_s3_staging_dir` | `s3://<bucket athena-results>/dbt/` | `DBT_ATHENA_S3_STAGING_DIR` |
+| `dbt_s3_data_dir` | `s3://<bucket gold>/` | `DBT_ATHENA_S3_DATA_DIR` |
+
+O workgroup `athena_workgroup` impõe o local dos resultados. Com essa imposição, o `dbt-athena` omite o `external_location` do CTAS, e as tabelas iriam para o bucket de resultados, que expira em 7 dias. Por isso o workgroup do dbt não impõe esse local, e a role limita onde o dbt pode escrever. O limite por consulta é o mesmo, vindo de `athena_query_limit_mb`.
+
+O banco da gold está fixo em `dbt/profiles.yml`, e o padrão da silver, em `dbt/models/fontes.yml`. Se você mudar `project`, a gold precisa de ajuste em `dbt/profiles.yml`, e a silver, de `DBT_SILVER_SCHEMA`. Os nomes dos bancos saem de `terraform output glue_databases`.
+
+### Rodar pelo GitHub Actions
+
+O workflow `dbt-gold` assume a role por OIDC, sem credenciais guardadas. Ele só é iniciado à mão, porque o ambiente é destruído a cada sessão, e só roda na branch `main`.
+
+1. Defina o repositório, no formato `dono/repo`, em `terraform.tfvars`, e aplique. Sem `github_repository`, nada de OIDC é criado, e a role continua utilizável pela conta.
+
+   ```hcl
+   github_repository = "dono/repo"
+   ```
+
+2. Crie as variáveis do repositório em Settings > Secrets and variables > Actions > Variables. Nenhuma delas é segredo.
+
+   | Variável | Valor |
+   |---|---|
+   | `AWS_DBT_ROLE_ARN` | `terraform output -raw dbt_role_arn` |
+   | `DBT_ATHENA_WORK_GROUP` | `terraform output -raw dbt_workgroup` |
+   | `DBT_ATHENA_S3_STAGING_DIR` | `terraform output -raw dbt_s3_staging_dir` |
+   | `DBT_ATHENA_S3_DATA_DIR` | `terraform output -raw dbt_s3_data_dir` |
+   | `DBT_SILVER_SCHEMA` | Opcional. O padrão é `corp_datalake_silver` |
+
+3. Inicie o workflow em Actions > dbt gold > Run workflow, com a branch `main`, ou pela linha de comando:
+
+   ```bash
+   gh workflow run dbt-gold.yml --ref main
+   ```
+
+Só o branch `main` do repositório definido pode assumir a role. Não coloque um `environment` no job, porque ele muda o `sub` do token, e a role recusa.
+
+Cada conta só tem um provedor OIDC para `token.actions.githubusercontent.com`. Se ele já existir, o `terraform apply` falha com `EntityAlreadyExists`. Nesse caso, importe-o antes de aplicar:
 
 ```bash
-export DBT_ATHENA_WORK_GROUP=<workgroup do dbt>
-export DBT_ATHENA_S3_STAGING_DIR=s3://<bucket athena-results>/dbt/
-export DBT_ATHENA_S3_DATA_DIR=s3://<bucket gold>/
+terraform import 'aws_iam_openid_connect_provider.github[0]' \
+  "arn:aws:iam::<conta>:oidc-provider/token.actions.githubusercontent.com"
+```
+
+Depois de importado, o provedor passa a ser do Terraform, e o `terraform destroy` o apaga, mesmo que outro repositório da conta o use. Nesse caso, rode antes do destroy:
+
+```bash
+terraform state rm 'aws_iam_openid_connect_provider.github[0]'
+```
+
+### Rodar da máquina
+
+Assuma a role com um perfil da AWS. O usuário do perfil de origem precisa ter permissão de `sts:AssumeRole` nessa role. Em `~/.aws/config`:
+
+```ini
+[profile datalake-dbt]
+role_arn = <saída dbt_role_arn>
+source_profile = <seu perfil>
+region = us-east-1
+```
+
+Depois rode da raiz do repositório:
+
+```bash
+export AWS_PROFILE=datalake-dbt
+export DBT_ATHENA_WORK_GROUP="$(terraform -chdir=infra/terraform output -raw dbt_workgroup)"
+export DBT_ATHENA_S3_STAGING_DIR="$(terraform -chdir=infra/terraform output -raw dbt_s3_staging_dir)"
+export DBT_ATHENA_S3_DATA_DIR="$(terraform -chdir=infra/terraform output -raw dbt_s3_data_dir)"
 
 # Opcional: o padrão é corp_datalake_silver
 export DBT_SILVER_SCHEMA=<banco da silver>
@@ -160,7 +228,11 @@ export DBT_SILVER_SCHEMA=<banco da silver>
 .venv-dbt/Scripts/dbt build --project-dir dbt --profiles-dir dbt --target athena
 ```
 
-Os nomes dos buckets e dos bancos saem de `terraform output buckets` e `terraform output glue_databases`.
+### CI
+
+O workflow `ci` roda em todo `push` e `pull_request`, com `contents: read`, sem segredo e sem acesso à AWS. Ele tem três jobs: os testes com `pytest`; `fmt`, `init -backend=false` e `validate` do Terraform 1.6.0; e `scripts/testar-dbt-local.sh`, que baixa os dados da origem a cada execução.
+
+O teste do Spark fica de fora, porque a imagem do Glue tem 12 GB. Rode `scripts/testar-spark-local.sh` na sua máquina.
 
 ## Regras de custo
 
