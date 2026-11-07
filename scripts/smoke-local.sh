@@ -11,10 +11,21 @@ falhar() {
   exit 1
 }
 
-# Scripts/ no Windows, bin/ no Linux.
+# No WSL, o interop torna os .exe executáveis, mas não repassa a eles as variáveis
+# exportadas abaixo, e o sam.exe poderia ler as credenciais reais do host.
+# uname -r identifica o WSL também com wsl -e.
+case "$(uname -r)" in
+  *[Mm]icrosoft*) no_wsl=1 ;;
+  *) no_wsl=0 ;;
+esac
+
+dica="Veja a seção Desenvolvimento local do README."
+[ "$no_wsl" = 0 ] || dica="No WSL, os venvs do Windows não servem: crie .venv/ e .venv-sam/ no próprio Linux, como diz a seção Desenvolvimento local do README."
+
+# Scripts/ no Windows, bin/ no Linux e no WSL.
 executavel_do_venv() {
   local venv="$1" nome="$2"
-  if [ -x "$venv/Scripts/$nome.exe" ]; then
+  if [ "$no_wsl" = 0 ] && [ -x "$venv/Scripts/$nome.exe" ]; then
     echo "$venv/Scripts/$nome.exe"
   elif [ -x "$venv/bin/$nome" ]; then
     echo "$venv/bin/$nome"
@@ -22,11 +33,15 @@ executavel_do_venv() {
 }
 
 python_dev="$(executavel_do_venv .venv python)"
-[ -n "$python_dev" ] || falhar "Python de .venv/ não encontrado. Veja a seção Desenvolvimento local do README."
+[ -n "$python_dev" ] || falhar "Python de .venv/ não encontrado. $dica"
 
 sam_cmd="$(command -v sam || true)"
+# O PATH do WSL costuma incluir o do Windows, e um sam em /mnt/ rodaria no Windows.
+if [ "$no_wsl" = 1 ]; then
+  case "$sam_cmd" in /mnt/*) sam_cmd="" ;; esac
+fi
 [ -n "$sam_cmd" ] || sam_cmd="$(executavel_do_venv .venv-sam sam)"
-[ -n "$sam_cmd" ] || falhar "sam não encontrado no PATH nem em .venv-sam/. Veja a seção Desenvolvimento local do README."
+[ -n "$sam_cmd" ] || falhar "sam não encontrado no PATH nem em .venv-sam/. $dica"
 
 # O SAM repassa ao container as credenciais que encontrar. Estas são falsas, e
 # os caminhos inexistentes impedem a leitura de ~/.aws.
