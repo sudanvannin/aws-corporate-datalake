@@ -82,6 +82,10 @@
           "Currency",
           "CurrencyRate",
           "SalesTaxRate"
+        ],
+        "tabelas_vendas": [
+          "SalesOrderHeader",
+          "SalesOrderDetail"
         ]
       },
       "Next": "IngerirTabelas"
@@ -237,6 +241,49 @@
           "BackoffRate": 2
         }
       ],
+      "ResultPath": null,
+      "Next": "TransformarVendas"
+    },
+    "TransformarVendas": {
+      "Type": "Map",
+      "MaxConcurrency": 2,
+      "ItemsPath": "$.tabelas_vendas",
+      "ItemSelector": {
+        "tabela.$": "$$.Map.Item.Value",
+        "load_date.$": "$.load_date"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "ExecutarJobVendas",
+        "States": {
+          "ExecutarJobVendas": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::glue:startJobRun.sync",
+            "Parameters": {
+              "JobName": "${glue_job_name}",
+              "Arguments": {
+                "--TABELA.$": "$.tabela",
+                "--LOAD_DATE.$": "$.load_date"
+              }
+            },
+            "TimeoutSeconds": 900,
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "Glue.ConcurrentRunsExceededException",
+                  "Glue.ThrottlingException"
+                ],
+                "IntervalSeconds": 30,
+                "MaxAttempts": 3,
+                "BackoffRate": 2
+              }
+            ],
+            "End": true
+          }
+        }
+      },
       "ResultPath": null,
       "End": true
     }

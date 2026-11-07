@@ -194,7 +194,7 @@ resource "aws_iam_role_policy" "analyst" {
   policy = data.aws_iam_policy_document.analyst.json
 }
 
-# Step Functions: só invoca as duas funções do pipeline.
+# Step Functions: só invoca as duas funções do pipeline e executa o job de vendas.
 data "aws_iam_policy_document" "assume_pipeline" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -217,6 +217,17 @@ data "aws_iam_policy_document" "pipeline" {
     actions   = ["lambda:InvokeFunction"]
     resources = [for funcao in aws_lambda_function.pipeline : funcao.arn]
   }
+
+  # O .sync do Glue usa consulta periódica: não precisa de regra do EventBridge.
+  statement {
+    actions = [
+      "glue:StartJobRun",
+      "glue:GetJobRun",
+      "glue:GetJobRuns",
+      "glue:BatchStopJobRun",
+    ]
+    resources = [aws_glue_job.vendas_silver.arn]
+  }
 }
 
 resource "aws_iam_role" "pipeline" {
@@ -225,7 +236,7 @@ resource "aws_iam_role" "pipeline" {
 }
 
 resource "aws_iam_role_policy" "pipeline" {
-  name   = "invoke-lambdas"
+  name   = "run-pipeline"
   role   = aws_iam_role.pipeline.id
   policy = data.aws_iam_policy_document.pipeline.json
 }
