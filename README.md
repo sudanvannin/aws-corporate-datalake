@@ -343,7 +343,7 @@ export REDSHIFT_SECRET_ARN="$(terraform -chdir=infra/terraform output -raw redsh
 scripts/rodar-demo-redshift.sh
 ```
 
-O script só chama a Data API, em `us-east-1`, e passa à API só o ARN do segredo: o valor da senha nunca é lido. Ele roda um comando por vez, primeiro [`carga.sql`](scripts/redshift/carga.sql), que cria o schema externo sobre a gold e as tabelas em `demo`, e depois [`consultas.sql`](scripts/redshift/consultas.sql), cujos resultados imprime. No fim, compara `count(*)` e `sum(line_total_brl)` de `demo.fct_vendas` com os de `gold_externo.fct_vendas`. A carga recria as tabelas, então pode ser repetida. O script espera até 10 minutos por comando, e `REDSHIFT_LIMITE_SEGUNDOS` muda esse limite.
+O script só chama a Data API, em `us-east-1`, e passa à API só o ARN do segredo: o valor da senha nunca é lido. Ele roda um comando por vez, primeiro [`carga.sql`](scripts/redshift/carga.sql), que cria o schema externo sobre a gold e as tabelas em `demo`, e depois [`consultas.sql`](scripts/redshift/consultas.sql), cujos resultados imprime. No fim, compara `count(*)` e `sum(line_total_brl)` de `demo.fct_vendas` com os de `gold_externo.fct_vendas`. A carga recria as tabelas, então pode ser repetida. O script espera até 10 minutos por comando, e `REDSHIFT_LIMITE_SEGUNDOS` muda esse limite. O prazo é conferido depois de cada resposta da AWS, e uma resposta que chega depois dele também para o script, mesmo com o comando concluído. Cada chamada à CLI tem 10 segundos para conectar e 30 para ler, então o tempo real pode passar um pouco do limite, inclusive pelas novas tentativas da própria CLI.
 
 | Código | Significado | O que fazer |
 |---|---|---|

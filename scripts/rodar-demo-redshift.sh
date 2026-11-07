@@ -101,11 +101,13 @@ parar() {
   exit 1
 }
 
-# Deixa a saída em $resposta. O aws.exe termina as linhas em CRLF.
+# Deixa a saída em $resposta. O aws.exe termina as linhas em CRLF. Os tempos da CLI impedem que uma
+# chamada travada segure o executor, que só confere o prazo entre uma chamada e outra.
 resposta=""
 chamar() {
   local codigo=0
-  resposta="$(aws redshift-data "$@" --region "$regiao" --output text --no-cli-pager)" || codigo=$?
+  resposta="$(aws redshift-data "$@" --region "$regiao" --output text --no-cli-pager \
+    --cli-connect-timeout 10 --cli-read-timeout 30)" || codigo=$?
   resposta="${resposta//$'\r'/}"
   return "$codigo"
 }
@@ -113,8 +115,9 @@ chamar() {
 # Executa um comando e espera o fim. Deixa o Id em $id_comando.
 id_comando=""
 executar() {
-  local nome="$1" sql="$2" inicio estado erro
+  local nome="$1" sql="$2" inicio decorrido estado erro espera
   echo "==> $nome"
+  inicio=$SECONDS
   chamar execute-statement --workgroup-name "$workgroup" --database "$banco" \
     --secret-arn "$arn_segredo" --sql "$sql" --query Id ||
     parar "o envio falhou em '$nome'."
@@ -123,12 +126,16 @@ executar() {
     parar "a Data API não devolveu um Id em '$nome'."
   fi
 
-  inicio=$SECONDS
   while :; do
     chamar describe-statement --id "$id_comando" --query '[Status, Error]' ||
       parar "não foi possível saber o estado de '$nome', Id $id_comando."
-    estado="${resposta%%$'\t'*}"
-    erro="${resposta#*$'\t'}"
+    estado="${resposta%%$'	'*}"
+    erro="${resposta#*$'	'}"
+    # Antes de olhar o estado: um FINISHED que chega depois do prazo também para a demonstração.
+    decorrido=$((SECONDS - inicio))
+    if [ "$decorrido" -ge "$limite_segundos" ]; then
+      parar "tempo excedido, de $limite_segundos segundos, em '$nome'. Último estado: $estado. O comando pode continuar rodando. Para cancelar: aws redshift-data cancel-statement --id $id_comando --region $regiao"
+    fi
     case "$estado" in
       FINISHED)
         return 0
@@ -141,10 +148,11 @@ executar() {
         parar "estado inesperado '$estado' em '$nome', Id $id_comando."
         ;;
     esac
-    if [ "$((SECONDS - inicio))" -ge "$limite_segundos" ]; then
-      parar "tempo excedido, de $limite_segundos segundos, em '$nome'. O comando pode continuar rodando. Para cancelar: aws redshift-data cancel-statement --id $id_comando --region $regiao"
+    espera=$((limite_segundos - decorrido))
+    if [ "$intervalo_segundos" -lt "$espera" ]; then
+      espera="$intervalo_segundos"
     fi
-    sleep "$intervalo_segundos"
+    sleep "$espera"
   done
 }
 

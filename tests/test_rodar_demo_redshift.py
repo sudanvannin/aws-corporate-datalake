@@ -9,6 +9,7 @@ import json
 import re
 import sys
 import tempfile
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,7 @@ AWS_FALSO = rf'''
 import json
 import os
 import sys
+import time
 
 sys.path.insert(0, os.environ["AWS_FALSO_SITE"])
 import jmespath
@@ -90,6 +92,10 @@ elif sub == "describe-statement":
     item = comando()
     status, erro = status_e_erro(item)
     item["consultas"] += 1
+    for regra in cenario["estados"]:
+        if regra["contem"] in item["sql"]:
+            time.sleep(regra.get("atraso", 0))
+            break
     paginas = [{{"Status": status, **({{"Error": erro}} if erro else {{}})}}]
 elif sub == "get-statement-result":
     item = comando()
@@ -318,6 +324,8 @@ def test_todas_as_chamadas_sao_da_data_api_e_nenhuma_le_o_segredo(aws):
         assert chamada[1] in COMANDOS_DA_API, chamada
         assert chamada[chamada.index("--region") + 1] == "us-east-1", chamada
         assert "--no-cli-pager" in chamada, chamada
+        assert chamada[chamada.index("--cli-connect-timeout") + 1] == "10", chamada
+        assert chamada[chamada.index("--cli-read-timeout") + 1] == "30", chamada
         assert chamada[chamada.index("--output") + 1] == "text", chamada
     for chamada in chamadas:
         if chamada[1] == "execute-statement":
@@ -404,7 +412,8 @@ def test_falha_para_no_comando_certo(aws, estado, contem, citado):
 def test_tempo_excedido_para_no_comando_e_diz_como_cancelar(aws):
     aws.definir(estados=[{"contem": "drop table if exists demo.dim_produto", "sequencia": ["STARTED"]}])
 
-    feito = aws.demo(REDSHIFT_LIMITE_SEGUNDOS="1")
+    # O limite vale por comando, e SECONDS tem resolução de 1 s: 1 pararia um comando rápido.
+    feito = aws.demo(REDSHIFT_LIMITE_SEGUNDOS="3")
 
     assert feito.returncode == 1, feito.stdout + feito.stderr
     assert "tempo excedido" in feito.stderr
@@ -413,6 +422,43 @@ def test_tempo_excedido_para_no_comando_e_diz_como_cancelar(aws):
     assert aws.sqls()[-1] == "drop table if exists demo.dim_produto"
     assert "REDSHIFT_DEMO_OK" not in feito.stdout
     assert DESLIGAR in feito.stdout
+
+
+@pytest.mark.parametrize(
+    "estado",
+    ["FINISHED", "FAILED"],
+)
+def test_resposta_depois_do_prazo_para_antes_do_comando_seguinte(aws, estado):
+    sql = "create schema if not exists demo"
+    aws.definir(estados=[{"contem": sql, "sequencia": [estado], "atraso": 4}])
+
+    feito = aws.demo(REDSHIFT_LIMITE_SEGUNDOS="3")
+
+    assert feito.returncode == 1, feito.stdout + feito.stderr
+    assert "tempo excedido" in feito.stderr
+    assert f"Último estado: {estado}" in feito.stderr
+    assert sql in feito.stderr
+    assert "REDSHIFT_DEMO_OK" not in feito.stdout
+    # O registro de chamadas termina no describe atrasado: nada foi enviado depois dele.
+    assert aws.sqls()[-1] == sql
+    assert aws.chamadas()[-1][1] == "describe-statement"
+    assert DESLIGAR in feito.stdout
+
+
+def test_espera_nunca_passa_do_tempo_restante(aws):
+    sql = "create schema if not exists demo"
+    aws.definir(estados=[{"contem": sql, "sequencia": ["STARTED"]}])
+
+    inicio = time.monotonic()
+    feito = aws.demo(REDSHIFT_LIMITE_SEGUNDOS="3", REDSHIFT_INTERVALO_SEGUNDOS="60")
+    duracao = time.monotonic() - inicio
+
+    assert feito.returncode == 1, feito.stdout + feito.stderr
+    assert "tempo excedido" in feito.stderr
+    assert duracao < 30, "dormiu o intervalo inteiro em vez do tempo restante"
+    assert aws.sqls()[-1] == sql
+    # Uma consulta no início e outra ao fim da espera encurtada.
+    assert [c[1] for c in aws.chamadas()].count("describe-statement") == 3
 
 
 def test_o_limite_padrao_e_de_dez_minutos():
