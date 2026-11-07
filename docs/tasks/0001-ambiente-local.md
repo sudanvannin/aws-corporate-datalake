@@ -48,7 +48,7 @@ Permitir que o `data-engineer` desenvolva e teste sem nenhuma chamada à AWS rea
 - Roda, nesta ordem: pytest, smoke do Glue e `sam build` seguido de `sam local invoke`, sempre com `--region us-east-1`.
 - Usa o `sam` do `PATH` e, se não houver, o de `.venv-sam/`. Funciona no Git Bash do Windows e no Linux.
 - Sem o daemon do Docker, termina com código diferente de zero e uma mensagem que diz isso, antes de iniciar os passos que dependem dele.
-- No WSL, não usa os executáveis `.exe` de `.venv/Scripts/` nem de `.venv-sam/Scripts/`, porque o WSL não repassa as variáveis exportadas a processos do Windows e o `sam.exe` poderia ler as credenciais reais do host. Sem venv Linux, termina com código diferente de zero e uma mensagem que diz isso, antes de executar o pytest ou o Docker. A detecção também precisa funcionar com `wsl -e`.
+- No WSL, não usa os executáveis `.exe` de `.venv/Scripts/` nem de `.venv-sam/Scripts/`, porque o WSL não repassa as variáveis exportadas a processos do Windows e o `sam.exe` poderia ler as credenciais reais do host. Sem venv Linux, termina com código diferente de zero e uma mensagem que diz isso, antes de executar o pytest ou o Docker. Um `sam` do `PATH` em `/mnt/` também é ignorado, porque rodaria no Windows. A detecção também precisa funcionar com `wsl -e`.
 
 ### README
 A seção "Desenvolvimento local" lista os pré-requisitos (Docker, Python 3.12), como criar os dois venvs e como rodar `scripts/smoke-local.sh`. A linha da fase 2 passa para "Ambiente local pronto". A seção também diz que, no WSL, os venvs precisam ser criados no próprio Linux, porque os do Windows são recusados.
