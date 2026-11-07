@@ -34,6 +34,8 @@ def _todos(estados: dict[str, Any]) -> Iterator[tuple[str, dict[str, Any]]]:
 
 TODOS = dict(_todos(ESTADOS))
 TASKS = {nome: estado for nome, estado in TODOS.items() if estado["Type"] == "Task"}
+TASKS_LAMBDA = {n: e for n, e in TASKS.items() if e["Resource"] == "arn:aws:states:::lambda:invoke"}
+TASKS_GLUE = {n: e for n, e in TASKS.items() if e["Resource"].startswith("arn:aws:states:::glue:")}
 
 
 def _task_do_map(nome: str) -> dict[str, Any]:
@@ -59,10 +61,18 @@ def test_ordem_dos_estados_com_e_sem_load_date_informado():
     assert escolha["Choices"][0]["Variable"] == "$.load_date"
     assert escolha["Choices"][0]["IsPresent"] is True
 
-    resto = ["DefinirCargas", "IngerirTabelas", "IngerirMoedas", "TransformarTabelas", "TransformarPtax"]
+    resto = [
+        "DefinirCargas",
+        "IngerirTabelas",
+        "IngerirMoedas",
+        "TransformarTabelas",
+        "TransformarPtax",
+        "TransformarVendas",
+    ]
     assert _sequencia(escolha["Choices"][0]["Next"]) == ["UsarLoadDateInformado", *resto]
     assert _sequencia(escolha["Default"]) == ["UsarDataDaExecucao", *resto]
-    assert ESTADOS["TransformarPtax"]["End"] is True
+    assert ESTADOS["TransformarVendas"]["End"] is True
+    assert [nome for nome, estado in ESTADOS.items() if estado.get("End")] == ["TransformarVendas"]
 
 
 def test_load_date_vem_da_entrada_ou_da_data_utc_de_inicio():
@@ -114,7 +124,9 @@ def test_maps_de_tabelas_limitam_a_concorrencia(estado):
     assert ESTADOS[estado]["MaxConcurrency"] == 4
 
 
-@pytest.mark.parametrize("estado", ["IngerirTabelas", "IngerirMoedas", "TransformarTabelas"])
+@pytest.mark.parametrize(
+    "estado", ["IngerirTabelas", "IngerirMoedas", "TransformarTabelas", "TransformarVendas"]
+)
 def test_maps_nao_crescem_o_estado(estado):
     assert ESTADOS[estado]["Type"] == "Map"
     assert "ResultPath" in ESTADOS[estado]
@@ -129,14 +141,20 @@ def test_transformacao_do_ptax_recebe_so_a_fonte():
     assert set(payload) == transformacao.CAMPOS_PTAX
 
 
-def test_ha_quatro_estados_que_chamam_lambda():
-    assert set(TASKS) == {"IngerirTabela", "IngerirMoeda", "TransformarTabela", "TransformarPtax"}
+def test_ha_quatro_estados_que_chamam_lambda_e_um_que_chama_glue():
+    assert set(TASKS_LAMBDA) == {
+        "IngerirTabela",
+        "IngerirMoeda",
+        "TransformarTabela",
+        "TransformarPtax",
+    }
+    assert set(TASKS_GLUE) == {"ExecutarJobVendas"}
+    assert set(TASKS) == set(TASKS_LAMBDA) | set(TASKS_GLUE)
 
 
-@pytest.mark.parametrize("nome", sorted(TASKS))
+@pytest.mark.parametrize("nome", sorted(TASKS_LAMBDA))
 def test_estados_que_chamam_lambda_repetem_so_o_erro_transitorio(nome):
-    estado = TASKS[nome]
-    assert estado["Resource"] == "arn:aws:states:::lambda:invoke"
+    estado = TASKS_LAMBDA[nome]
     assert len(estado["Retry"]) == 1
     regra = estado["Retry"][0]
     assert set(regra["ErrorEquals"]) == ERROS_REPETIDOS
@@ -156,6 +174,48 @@ def test_nenhum_catch_esconde_falha():
     assert "Catch" not in TEXTO
 
 
+# Job de vendas
+
+
+def test_map_de_vendas_tem_exatamente_as_tabelas_spark():
+    assert sorted(_cargas()["tabelas_vendas"]) == sorted(TABELAS_SPARK)
+    mapa = ESTADOS["TransformarVendas"]
+    assert mapa["Type"] == "Map"
+    assert mapa["ItemsPath"] == "$.tabelas_vendas"
+    assert mapa["MaxConcurrency"] == 2
+    assert mapa["ItemSelector"] == {"tabela.$": "$$.Map.Item.Value", "load_date.$": "$.load_date"}
+    assert ESTADOS["TransformarPtax"]["Next"] == "TransformarVendas"
+
+
+def test_estado_do_job_usa_a_integracao_sync_com_os_argumentos_do_job():
+    estado = _task_do_map("TransformarVendas")
+    assert estado["Resource"] == "arn:aws:states:::glue:startJobRun.sync"
+    assert estado["TimeoutSeconds"] == 900
+    assert estado["End"] is True
+    assert estado["Parameters"] == {
+        "JobName": "${glue_job_name}",
+        "Arguments": {"--TABELA.$": "$.tabela", "--LOAD_DATE.$": "$.load_date"},
+    }
+
+
+def test_estado_do_job_repete_so_concorrencia_e_limite_de_chamadas():
+    regras = _task_do_map("TransformarVendas")["Retry"]
+    assert len(regras) == 1
+    assert set(regras[0]["ErrorEquals"]) == {
+        "Glue.ConcurrentRunsExceededException",
+        "Glue.ThrottlingException",
+    }
+    assert regras[0]["MaxAttempts"] == 3
+    assert regras[0]["IntervalSeconds"] == 30
+    assert regras[0]["BackoffRate"] == 2
+
+
+@pytest.mark.parametrize("nome", sorted(TASKS_GLUE))
+def test_nenhum_estado_glue_repete_a_falha_do_job(nome):
+    for regra in TASKS_GLUE[nome]["Retry"]:
+        assert not {"States.TaskFailed", "States.ALL"} & set(regra["ErrorEquals"])
+
+
 def test_cada_task_chama_a_funcao_certa():
     assert _task_do_map("IngerirTabelas")["Parameters"]["FunctionName"] == "${ingestao_arn}"
     assert _task_do_map("IngerirMoedas")["Parameters"]["FunctionName"] == "${ingestao_arn}"
@@ -165,7 +225,7 @@ def test_cada_task_chama_a_funcao_certa():
 
 def test_marcadores_do_templatefile_sao_exatamente_os_arns_passados():
     marcadores = set(re.findall(r"\$\{(.*?)\}", TEXTO))
-    assert marcadores == {"ingestao_arn", "transformacao_arn"}
+    assert marcadores == {"ingestao_arn", "transformacao_arn", "glue_job_name"}
     assert "%{" not in TEXTO
 
     terraform = (TERRAFORM / "stepfunctions.tf").read_text(encoding="utf-8")

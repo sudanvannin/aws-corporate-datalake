@@ -11,6 +11,8 @@ import hcl2
 import pytest
 from hcl2.utils import SerializationOptions
 
+from datalake.vendas_spark import ARGUMENTOS
+
 RAIZ = Path(__file__).parent.parent
 TERRAFORM = RAIZ / "infra" / "terraform"
 OPCOES = SerializationOptions(with_comments=False, explicit_blocks=False, strip_string_quotes=True)
@@ -44,6 +46,8 @@ SAIDAS = {nome: corpo for item in BLOCOS["output"] for nome, corpo in item.items
 LOCAIS = {nome: valor for item in BLOCOS["locals"] for nome, valor in item.items()}
 LAMBDAS = LOCAIS["lambdas"]
 FUNCAO = RECURSOS["aws_lambda_function", "pipeline"]
+JOB = RECURSOS["aws_glue_job", "vendas_silver"]
+ARGUMENTOS_JOB = JOB["default_arguments"]
 
 
 def _statements(documento: str) -> list[dict[str, Any]]:
@@ -132,7 +136,7 @@ def test_pacote_e_declarado_sem_construcao():
     assert arquivo["type"] == "zip"
     assert arquivo["source_dir"] == "${path.module}/../../src"
     assert arquivo["output_path"] == "${path.module}/.build/lambda.zip"
-    assert arquivo["excludes"] == ["**/__pycache__/**"]
+    assert arquivo["excludes"] == ["**/__pycache__/**", "glue_jobs/**"]
     assert FUNCAO["source_code_hash"] == "${data.archive_file.lambda.output_base64sha256}"
     assert not [chave for chave in RECURSOS if chave[0] in {"null_resource", "terraform_data"}]
 
@@ -147,7 +151,7 @@ def test_conteudo_do_pacote_com_as_regras_declaradas():
     origem = RAIZ / "src"
     with zipfile.ZipFile(destino, "w") as pacote:
         for pasta, subpastas, arquivos in os.walk(origem):
-            subpastas[:] = [nome for nome in subpastas if nome != "__pycache__"]
+            subpastas[:] = [nome for nome in subpastas if nome not in {"__pycache__", "glue_jobs"}]
             for nome in arquivos:
                 caminho = Path(pasta) / nome
                 pacote.write(caminho, caminho.relative_to(origem).as_posix())
@@ -155,8 +159,13 @@ def test_conteudo_do_pacote_com_as_regras_declaradas():
     with zipfile.ZipFile(destino) as pacote:
         nomes = pacote.namelist()
     print("\n".join(sorted(nomes)))
-    assert {"datalake/ingestao.py", "datalake/transformacao.py"} <= set(nomes)
-    assert not [nome for nome in nomes if "__pycache__" in nome]
+    assert {
+        "datalake/ingestao.py",
+        "datalake/transformacao.py",
+        "datalake/regras.py",
+        "datalake/vendas_spark.py",
+    } <= set(nomes)
+    assert not [nome for nome in nomes if "__pycache__" in nome or "glue_jobs" in nome]
     assert not [nome for nome in nomes if nome.startswith(("src/", "/"))]
 
 
@@ -177,8 +186,77 @@ def test_transformacao_recebe_o_banco_silver():
 
 
 def test_recursos_proibidos_nao_existem():
-    proibidos = {"aws_glue_crawler", "aws_glue_catalog_table", "aws_kms_key", "aws_nat_gateway"}
+    proibidos = {
+        "aws_glue_crawler",
+        "aws_glue_catalog_table",
+        "aws_glue_trigger",
+        "aws_kms_key",
+        "aws_nat_gateway",
+    }
     assert not proibidos & {tipo for tipo, _ in RECURSOS}
+
+
+# Job Glue
+
+
+def test_artefatos_do_job_ficam_na_raw_com_source_hash_e_sse_do_bucket():
+    pacote = RECURSOS["aws_s3_object", "glue_pacote"]
+    script = RECURSOS["aws_s3_object", "glue_script"]
+    assert pacote["key"] == "_artefatos/glue/datalake.zip"
+    assert pacote["source"] == "${data.archive_file.lambda.output_path}"
+    assert pacote["source_hash"] == "${data.archive_file.lambda.output_base64sha256}"
+    assert script["key"] == "_artefatos/glue/vendas_silver.py"
+    assert script["source"] == "${path.module}/../../src/glue_jobs/vendas_silver.py"
+    assert "vendas_silver.py" in script["source_hash"]
+    assert (RAIZ / "src" / "glue_jobs" / "vendas_silver.py").is_file()
+    for objeto in (pacote, script):
+        assert objeto["bucket"] == '${aws_s3_bucket.layer["raw"].bucket}'
+        assert "kms_key_id" not in objeto
+        assert "server_side_encryption" not in objeto
+
+
+def test_job_tem_a_capacidade_e_os_limites_do_contrato():
+    assert JOB["name"] == "${var.project}-vendas-silver"
+    assert JOB["role_arn"] == "${aws_iam_role.transform.arn}"
+    assert JOB["glue_version"] == "5.0"
+    assert JOB["worker_type"] == "G.1X"
+    assert JOB["number_of_workers"] == 2
+    assert JOB["timeout"] == 10
+    assert JOB["max_retries"] == 0
+    assert JOB["execution_class"] == "STANDARD"
+    assert JOB["execution_property"][0]["max_concurrent_runs"] == 2
+    assert "connections" not in JOB
+    assert "security_configuration" not in JOB
+
+
+def test_comando_do_job():
+    comando = JOB["command"][0]
+    assert comando["name"] == "glueetl"
+    assert comando["python_version"] == "3"
+    assert comando["script_location"] == (
+        "s3://${aws_s3_object.glue_script.bucket}/${aws_s3_object.glue_script.key}"
+    )
+
+
+def test_argumentos_do_job():
+    assert ARGUMENTOS_JOB["--job-language"] == "python"
+    assert ARGUMENTOS_JOB["--job-bookmark-option"] == "job-bookmark-disable"
+    assert ARGUMENTOS_JOB["--extra-py-files"] == (
+        "s3://${aws_s3_object.glue_pacote.bucket}/${aws_s3_object.glue_pacote.key}"
+    )
+    assert set(ARGUMENTOS_JOB) == {
+        "--job-language",
+        "--job-bookmark-option",
+        "--extra-py-files",
+        "--BUCKET_RAW",
+        "--BUCKET_SILVER",
+        "--GLUE_DATABASE_SILVER",
+    }
+
+
+def test_argumentos_fixos_e_os_da_step_functions_cobrem_os_que_o_job_exige():
+    fixos = {nome.removeprefix("--") for nome in ARGUMENTOS_JOB if nome[2:].isupper()}
+    assert fixos | {"TABELA", "LOAD_DATE"} == set(ARGUMENTOS)
 
 
 # Step Functions
@@ -202,13 +280,42 @@ def test_analista_nao_le_a_quarentena():
     assert negacoes[0]["resources"] == ["${local.silver_arn}/_quarentena/*"]
 
 
-def test_step_functions_so_invoca_as_duas_funcoes():
+def test_step_functions_so_invoca_as_duas_funcoes_e_executa_o_job():
     statements = _statements("pipeline")
-    assert len(statements) == 1
-    assert statements[0]["actions"] == ["lambda:InvokeFunction"]
-    assert "aws_lambda_function.pipeline" in str(statements[0]["resources"])
-    assert "*" not in str(statements[0]["resources"])
+    assert len(statements) == 2
+    lambdas, glue = statements
+    assert lambdas["actions"] == ["lambda:InvokeFunction"]
+    assert "aws_lambda_function.pipeline" in str(lambdas["resources"])
+    assert "*" not in str(lambdas["resources"])
+    assert set(glue["actions"]) == {
+        "glue:StartJobRun",
+        "glue:GetJobRun",
+        "glue:GetJobRuns",
+        "glue:BatchStopJobRun",
+    }
+    assert glue["resources"] == ["${aws_glue_job.vendas_silver.arn}"]
+    assert "events:" not in str(statements)
     assert "states.amazonaws.com" in str(_statements("assume_pipeline"))
+
+
+def test_transform_alcanca_os_artefatos_e_as_pastas_do_job_na_silver():
+    statements = _statements("transform")
+    assert any(
+        s["actions"] == ["s3:GetObject"] and s["resources"] == ["${local.raw_arn}/*"]
+        for s in statements
+    )
+    assert any(
+        {"s3:GetObject", "s3:PutObject", "s3:DeleteObject"} <= set(s["actions"])
+        and "${local.silver_arn}/*" in s["resources"]
+        for s in statements
+    )
+    assert any(
+        s["actions"] == ["s3:ListBucket"]
+        and {"${local.raw_arn}", "${local.silver_arn}"} <= set(s["resources"])
+        for s in statements
+    )
+    politicas = str(RECURSOS["aws_iam_role_policy_attachment", "transform_glue"])
+    assert "service-role/AWSGlueServiceRole" in politicas
 
 
 def test_scheduler_so_inicia_a_maquina():
@@ -233,7 +340,7 @@ def test_roles_existentes_nao_ganham_acoes():
 
 
 def test_saidas_novas():
-    assert {"state_machine_arn", "lambda_functions", "glue_databases"} <= set(SAIDAS)
+    assert {"state_machine_arn", "lambda_functions", "glue_databases", "glue_job_name"} <= set(SAIDAS)
     assert {"buckets", "athena_workgroup", "role_arns"} <= set(SAIDAS)
 
 
