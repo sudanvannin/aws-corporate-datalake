@@ -8,4 +8,4 @@ select
   cast(end_date as date) as data_fim,
   min_qty,
   max_qty
-from {{ source('silver', 'vendas_special_offer') }}
+from {{ source('silver', 'adventureworks_special_offer') }}

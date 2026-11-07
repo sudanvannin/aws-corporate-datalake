@@ -5,4 +5,4 @@ select
   to_currency_code,
   average_rate,
   end_of_day_rate
-from {{ source('silver', 'financas_currency_rate') }}
+from {{ source('silver', 'adventureworks_currency_rate') }}

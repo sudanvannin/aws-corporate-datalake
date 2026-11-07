@@ -3,4 +3,4 @@ select
   cast(rate_change_date as date) as rate_change_date,
   rate,
   pay_frequency
-from {{ source('silver', 'rh_employee_pay_history') }}
+from {{ source('silver', 'adventureworks_employee_pay_history') }}

@@ -1,4 +1,4 @@
 select
   currency_code,
   name as moeda
-from {{ source('silver', 'financas_currency') }}
+from {{ source('silver', 'adventureworks_currency') }}

@@ -8,27 +8,27 @@ sources:
     meta:
       external_location: "data/silver/{name}/dados.parquet"
     tables:
-      - name: vendas_customer
-      - name: vendas_sales_territory
-      - name: vendas_special_offer
-      - name: vendas_sales_person
-      - name: vendas_sales_order_header
-      - name: vendas_sales_order_detail
-      - name: compras_vendor
-      - name: compras_ship_method
-      - name: compras_purchase_order_header
-      - name: compras_purchase_order_detail
-      - name: producao_product
-      - name: producao_product_subcategory
-      - name: producao_product_category
-      - name: producao_work_order
-      - name: producao_scrap_reason
-      - name: rh_employee
-      - name: rh_department
-      - name: rh_employee_department_history
-      - name: rh_employee_pay_history
-      - name: rh_shift
-      - name: financas_currency
-      - name: financas_currency_rate
-      - name: financas_sales_tax_rate
+      - name: adventureworks_customer
+      - name: adventureworks_sales_territory
+      - name: adventureworks_special_offer
+      - name: adventureworks_sales_person
+      - name: adventureworks_sales_order_header
+      - name: adventureworks_sales_order_detail
+      - name: adventureworks_vendor
+      - name: adventureworks_ship_method
+      - name: adventureworks_purchase_order_header
+      - name: adventureworks_purchase_order_detail
+      - name: adventureworks_product
+      - name: adventureworks_product_subcategory
+      - name: adventureworks_product_category
+      - name: adventureworks_work_order
+      - name: adventureworks_scrap_reason
+      - name: adventureworks_employee
+      - name: adventureworks_department
+      - name: adventureworks_employee_department_history
+      - name: adventureworks_employee_pay_history
+      - name: adventureworks_shift
+      - name: adventureworks_currency
+      - name: adventureworks_currency_rate
+      - name: adventureworks_sales_tax_rate
       - name: bcb_ptax_cotacao

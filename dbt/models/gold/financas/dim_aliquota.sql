@@ -4,4 +4,4 @@ select
   tax_type,
   tax_rate,
   name as aliquota
-from {{ source('silver', 'financas_sales_tax_rate') }}
+from {{ source('silver', 'adventureworks_sales_tax_rate') }}

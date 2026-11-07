@@ -9,4 +9,4 @@ select
   stocked_qty,
   scrapped_qty,
   cast(date_diff('day', cast(due_date as date), cast(end_date as date)) as integer) as dias_de_atraso
-from {{ source('silver', 'producao_work_order') }}
+from {{ source('silver', 'adventureworks_work_order') }}

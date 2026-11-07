@@ -3,4 +3,4 @@ select
   territory_id,
   sales_quota,
   commission_pct
-from {{ source('silver', 'vendas_sales_person') }}
+from {{ source('silver', 'adventureworks_sales_person') }}

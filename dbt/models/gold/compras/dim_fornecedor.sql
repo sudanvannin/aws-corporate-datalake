@@ -4,4 +4,4 @@ select
   credit_rating,
   preferred_vendor_status,
   active_flag
-from {{ source('silver', 'compras_vendor') }}
+from {{ source('silver', 'adventureworks_vendor') }}

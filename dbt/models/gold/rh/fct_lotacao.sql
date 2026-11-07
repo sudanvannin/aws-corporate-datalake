@@ -4,4 +4,4 @@ select
   shift_id,
   start_date,
   end_date
-from {{ source('silver', 'rh_employee_department_history') }}
+from {{ source('silver', 'adventureworks_employee_department_history') }}

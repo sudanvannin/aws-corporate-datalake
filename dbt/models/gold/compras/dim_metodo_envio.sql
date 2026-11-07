@@ -3,4 +3,4 @@ select
   name as metodo_envio,
   ship_base,
   ship_rate
-from {{ source('silver', 'compras_ship_method') }}
+from {{ source('silver', 'adventureworks_ship_method') }}

@@ -20,8 +20,8 @@ select
   detalhe.line_total,
   cambio.cotacao_venda as cambio_usd_brl,
   {{ valor_em_brl('detalhe.line_total', 'cambio.cotacao_venda') }} as line_total_brl
-from {{ source('silver', 'vendas_sales_order_detail') }} as detalhe
-left join {{ source('silver', 'vendas_sales_order_header') }} as pedido
+from {{ source('silver', 'adventureworks_sales_order_detail') }} as detalhe
+left join {{ source('silver', 'adventureworks_sales_order_header') }} as pedido
   on pedido.sales_order_id = detalhe.sales_order_id
 left join cambio
   on cambio.data = cast(pedido.order_date as date)

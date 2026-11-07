@@ -3,4 +3,4 @@ select
   name as territorio,
   country_region_code,
   territory_group as grupo
-from {{ source('silver', 'vendas_sales_territory') }}
+from {{ source('silver', 'adventureworks_sales_territory') }}

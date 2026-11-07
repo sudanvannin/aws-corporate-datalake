@@ -3,4 +3,4 @@ select
   name as turno,
   start_time,
   end_time
-from {{ source('silver', 'rh_shift') }}
+from {{ source('silver', 'adventureworks_shift') }}
