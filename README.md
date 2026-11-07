@@ -78,7 +78,7 @@ Quando a execução terminar, consulte uma tabela no Athena. O banco abaixo usa 
 aws athena start-query-execution \
   --work-group "$(terraform output -raw athena_workgroup)" \
   --query-execution-context Database=corp_datalake_silver \
-  --query-string "SELECT * FROM financas_currency LIMIT 10"
+  --query-string "SELECT * FROM adventureworks_currency LIMIT 10"
 
 aws athena get-query-results --query-execution-id <QueryExecutionId>
 ```
