@@ -5,6 +5,7 @@
 *.tfplan
 terraform.tfvars
 crash.log
+infra/terraform/.build/
 
 # Python
 __pycache__/
