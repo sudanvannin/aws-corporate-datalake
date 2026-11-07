@@ -25,3 +25,7 @@ output "lambda_functions" {
 output "glue_databases" {
   value = { for camada, banco in aws_glue_catalog_database.camada : camada => banco.name }
 }
+
+output "glue_job_name" {
+  value = aws_glue_job.vendas_silver.name
+}

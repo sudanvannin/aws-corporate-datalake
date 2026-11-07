@@ -1,10 +1,11 @@
-# O mesmo pacote nas duas funções. Só o src/: nada é instalado com pip, e o pyarrow vem da layer.
+# O mesmo pacote nas duas funções e no job Glue. Só o src/: nada é instalado com pip, e o pyarrow
+# da Lambda vem da layer. A entrada do job fica de fora: ela é publicada à parte, em glue.tf.
 data "archive_file" "lambda" {
   type             = "zip"
   source_dir       = "${path.module}/../../src"
   output_path      = "${path.module}/.build/lambda.zip"
   output_file_mode = "0644"
-  excludes         = ["**/__pycache__/**"]
+  excludes         = ["**/__pycache__/**", "glue_jobs/**"]
 }
 
 locals {
