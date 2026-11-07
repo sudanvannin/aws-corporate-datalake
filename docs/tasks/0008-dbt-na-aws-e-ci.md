@@ -28,7 +28,7 @@ Dar ao dbt um workgroup e uma role próprios e ter o CI dos testes e o workflow 
 ### Role `dbt`
 `${var.project}-dbt`. Confiança: a conta, como a `analyst`, e, se `github_repository` estiver definido, o provedor OIDC abaixo. Permissões, sem curinga fora destes prefixos:
 - Athena: `GetWorkGroup`, `StartQueryExecution`, `StopQueryExecution`, `GetQueryExecution` e `GetQueryResults`, só no workgroup do dbt.
-- Glue: `glue_read_actions` no catálogo e nos bancos silver e gold; `CreateTable`, `UpdateTable`, `DeleteTable`, `BatchDeletePartition` e `DeletePartition` só no banco gold e em suas tabelas. Sem `CreateDatabase`, porque o banco já existe. Se o `dbt-athena` instalado em `.venv-dbt` exigir, relate.
+- Glue: `glue_read_actions` no catálogo e nos bancos silver e gold; `CreateTable`, `UpdateTable`, `DeleteTable`, `BatchDeletePartition` e `DeletePartition` só no catálogo, exigido pelo IAM do Glue, no banco gold e em suas tabelas. Sem `CreateDatabase`, porque o banco já existe. Se o `dbt-athena` instalado em `.venv-dbt` exigir, relate.
 - S3: `ListBucket` e `GetBucketLocation` em silver, gold e resultados; `GetObject` na silver, com `Deny` em `_quarentena/*`; `GetObject`, `PutObject`, `DeleteObject` e `AbortMultipartUpload` na gold; `GetObject`, `PutObject` e `AbortMultipartUpload` em `<athena-results>/dbt/*`.
 
 ### OIDC
