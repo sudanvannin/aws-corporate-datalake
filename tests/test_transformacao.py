@@ -33,7 +33,7 @@ PTAX_REAL = (FIXTURES / "ptax_usd.json").read_bytes()
 
 LOAD_DATE = date(2026, 11, 7)
 TS = "2019-04-30 00:00:00.000"
-PARQUET_CURRENCY = "adventureworks/financas/currency/dados.parquet"
+PARQUET_CURRENCY = "adventureworks/currency/dados.parquet"
 QUARENTENA_CURRENCY = "_quarentena/adventureworks/currency/load_date=2026-11-07/rejeitadas.jsonl"
 PARQUET_PTAX = "bcb/ptax_cotacao/dados.parquet"
 QUARENTENA_PTAX = "_quarentena/bcb/ptax_cotacao/rejeitadas.jsonl"
@@ -142,7 +142,7 @@ def test_currency_real_le_de_volta_com_nomes_tipos_valores_e_data_de_carga(aws):
     retorno = handler(evento(), None)
 
     assert retorno == {
-        "tabela_glue": "financas_currency",
+        "tabela_glue": "adventureworks_currency",
         "bucket": SILVER,
         "key": PARQUET_CURRENCY,
         "lidas": 105,
@@ -172,8 +172,8 @@ def test_employee_real_le_de_volta_sem_as_colunas_excluidas(aws):
     retorno = handler(evento("Employee"), None)
 
     conferir_contagens(retorno, 4, 4, 0)
-    assert retorno["tabela_glue"] == "rh_employee"
-    lido = ler_parquet(s3, "adventureworks/rh/employee/dados.parquet")
+    assert retorno["tabela_glue"] == "adventureworks_employee"
+    lido = ler_parquet(s3, "adventureworks/employee/dados.parquet")
     assert {
         "national_id_number",
         "login_id",
@@ -570,7 +570,7 @@ def test_acima_de_1_por_cento_nao_toca_na_silver_nem_no_catalogo(aws):
     carregar(s3, CURRENCY_REAL)
     handler(evento(), None)
     objeto_antes = s3.get_object(Bucket=SILVER, Key=PARQUET_CURRENCY)
-    catalogo_antes = glue.get_table(DatabaseName=BANCO, Name="financas_currency")["Table"]
+    catalogo_antes = glue.get_table(DatabaseName=BANCO, Name="adventureworks_currency")["Table"]
 
     linhas = moedas_validas(98)
     ruim = "uma linha ruim"
@@ -585,7 +585,8 @@ def test_acima_de_1_por_cento_nao_toca_na_silver_nem_no_catalogo(aws):
     assert objeto_depois["ETag"] == objeto_antes["ETag"]
     assert objeto_depois["LastModified"] == objeto_antes["LastModified"]
     assert ler_parquet(s3, PARQUET_CURRENCY).num_rows == 105
-    assert glue.get_table(DatabaseName=BANCO, Name="financas_currency")["Table"] == catalogo_antes
+    catalogo_depois = glue.get_table(DatabaseName=BANCO, Name="adventureworks_currency")["Table"]
+    assert catalogo_depois == catalogo_antes
 
 
 def test_acima_do_limite_sem_silver_anterior_nao_cria_parquet_nem_tabela(aws):
@@ -607,7 +608,7 @@ def test_exatamente_1_por_cento_passa(aws):
 
     conferir_contagens(retorno, 100, 99, 1)
     assert sorted(chaves(s3)) == sorted([PARQUET_CURRENCY, QUARENTENA_CURRENCY])
-    assert tabelas_glue(glue) == ["financas_currency"]
+    assert tabelas_glue(glue) == ["adventureworks_currency"]
 
 
 @pytest.mark.parametrize("corpo", [b"", b"\n"], ids=["sem-bytes", "uma-linha-vazia-rejeitada"])
@@ -647,7 +648,7 @@ def test_reexecucao_da_as_mesmas_linhas_um_parquet_e_uma_tabela(aws):
     assert primeira == segunda
     assert chaves(s3) == [PARQUET_CURRENCY]
     assert ler_parquet(s3, PARQUET_CURRENCY).to_pylist() == linhas
-    assert tabelas_glue(glue) == ["financas_currency"]
+    assert tabelas_glue(glue) == ["adventureworks_currency"]
 
 
 def test_reexecucao_sem_rejeicoes_apaga_a_quarentena_anterior(aws):
@@ -978,12 +979,12 @@ def test_catalogo_cria_a_tabela_com_location_tipos_serde_e_parametros(aws):
 
     handler(evento(), None)
 
-    tabela = glue.get_table(DatabaseName=BANCO, Name="financas_currency")["Table"]
+    tabela = glue.get_table(DatabaseName=BANCO, Name="adventureworks_currency")["Table"]
     assert tabela["TableType"] == "EXTERNAL_TABLE"
     assert tabela["Parameters"]["classification"] == "parquet"
     assert tabela.get("PartitionKeys", []) == []
     descritor = tabela["StorageDescriptor"]
-    assert descritor["Location"] == f"s3://{SILVER}/adventureworks/financas/currency/"
+    assert descritor["Location"] == f"s3://{SILVER}/adventureworks/currency/"
     assert descritor["InputFormat"] == ENTRADA
     assert descritor["OutputFormat"] == SAIDA
     assert descritor["SerdeInfo"]["SerializationLibrary"] == SERDE
@@ -1018,7 +1019,7 @@ def test_catalogo_e_atualizado_na_segunda_execucao(aws):
     glue.update_table(
         DatabaseName=BANCO,
         TableInput={
-            "Name": "financas_currency",
+            "Name": "adventureworks_currency",
             "TableType": "EXTERNAL_TABLE",
             "StorageDescriptor": {
                 "Columns": [{"Name": "antiga", "Type": "string"}],
@@ -1029,10 +1030,10 @@ def test_catalogo_e_atualizado_na_segunda_execucao(aws):
 
     handler(evento(), None)
 
-    assert tabelas_glue(glue) == ["financas_currency"]
-    tabela = glue.get_table(DatabaseName=BANCO, Name="financas_currency")["Table"]
+    assert tabelas_glue(glue) == ["adventureworks_currency"]
+    tabela = glue.get_table(DatabaseName=BANCO, Name="adventureworks_currency")["Table"]
     assert [c["Name"] for c in tabela["StorageDescriptor"]["Columns"]][0] == "currency_code"
-    assert tabela["StorageDescriptor"]["Location"].endswith("/adventureworks/financas/currency/")
+    assert tabela["StorageDescriptor"]["Location"].endswith("/adventureworks/currency/")
     assert tabela["Parameters"]["classification"] == "parquet"
 
 

@@ -74,8 +74,13 @@ def test_url_da_tabela_usa_o_commit_fixado(tabela):
 @pytest.mark.parametrize("tabela", sorted(TABELAS))
 def test_chave_da_tabela(tabela):
     assert chave_tabela(tabela, date(2026, 11, 7)) == (
-        f"adventureworks/{TABELAS[tabela]}/{PASTAS[tabela]}/load_date=2026-11-07/{tabela}.csv"
+        f"adventureworks/{PASTAS[tabela]}/load_date=2026-11-07/{tabela}.csv"
     )
+
+
+def test_chave_de_tabela_fora_do_catalogo_e_erro():
+    with pytest.raises(KeyError):
+        chave_tabela("Person", date(2026, 11, 7))
 
 
 def test_url_ptax_usa_datas_em_mes_dia_ano():

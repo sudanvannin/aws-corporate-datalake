@@ -1,4 +1,7 @@
-"""Catálogo das origens da ingestão e regras de URL e de caminho na raw, sem I/O."""
+"""Catálogo das origens da ingestão e regras de URL e de caminho na raw, sem I/O.
+
+O domínio de cada tabela é um conceito da gold: não entra em nome nem caminho da raw ou da silver.
+"""
 
 import re
 from collections.abc import Mapping
@@ -70,10 +73,10 @@ def url_ptax(moeda: str, inicio: date, fim: date) -> str:
 
 
 def chave_tabela(tabela: str, load_date: date) -> str:
-    return (
-        f"adventureworks/{TABELAS[tabela]}/{_snake_case(tabela)}/"
-        f"load_date={load_date.isoformat()}/{tabela}.csv"
-    )
+    # Tabela fora do catálogo é erro de contrato, como antes de o domínio sair do caminho.
+    if tabela not in TABELAS:
+        raise KeyError(tabela)
+    return f"adventureworks/{_snake_case(tabela)}/load_date={load_date.isoformat()}/{tabela}.csv"
 
 
 def chave_ptax(moeda: str, load_date: date, inicio: date, fim: date) -> str:

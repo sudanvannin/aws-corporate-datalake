@@ -51,10 +51,10 @@ LOAD_DATE = date(2026, 11, 7)
 NOME = "SalesOrderDetail"
 TABELA = CONTRATOS[NOME]
 CORPO = (FIXTURES / f"{NOME}.csv").read_bytes()
-DADOS = "adventureworks/vendas/sales_order_detail/dados.parquet"
+DADOS = "adventureworks/sales_order_detail/dados.parquet"
 TEMPORARIO = "_tmp/adventureworks/sales_order_detail/load_date=2026-11-07/"
 QUARENTENA = "_quarentena/adventureworks/sales_order_detail/load_date=2026-11-07/rejeitadas.jsonl"
-TABELA_GLUE = "vendas_sales_order_detail"
+TABELA_GLUE = "adventureworks_sales_order_detail"
 
 OPCOES = {
     "TABELA": NOME,
@@ -320,7 +320,7 @@ def test_catalogo_recebe_a_pasta_final_e_os_tipos_do_contrato(aws):
     assert tabelas_no_catalogo(glue) == [TABELA_GLUE]
     tabela = glue.get_table(DatabaseName=BANCO, Name=TABELA_GLUE)["Table"]
     descritor = tabela["StorageDescriptor"]
-    assert descritor["Location"] == f"s3://{SILVER}/adventureworks/vendas/sales_order_detail/"
+    assert descritor["Location"] == f"s3://{SILVER}/adventureworks/sales_order_detail/"
     assert "_tmp" not in descritor["Location"]
     assert tabela["Parameters"] == {"classification": "parquet"}
     assert [(c["Name"], c["Type"]) for c in descritor["Columns"]] == [

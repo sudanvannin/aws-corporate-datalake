@@ -22,7 +22,7 @@ PTAX_VAZIO = b'{"@odata.context":"https://exemplo/odata$metadata#x","value":[]}'
 EVENTO_TABELA = {"fonte": "adventureworks", "tabela": "Currency", "load_date": "2026-11-07"}
 EVENTO_PTAX = {"fonte": "bcb_ptax", "moeda": "USD", "load_date": "2026-11-07"}
 EVENTO_BACKFILL = {**EVENTO_PTAX, "data_inicial": "2026-01-01", "data_final": "2026-03-31"}
-CHAVE_TABELA = "adventureworks/financas/currency/load_date=2026-11-07/Currency.csv"
+CHAVE_TABELA = "adventureworks/currency/load_date=2026-11-07/Currency.csv"
 CHAVE_PTAX = "bcb/ptax/moeda=USD/load_date=2026-11-07/cotacoes_2026-10-08_2026-11-07.json"
 URL_TABELA = (
     "https://raw.githubusercontent.com/microsoft/sql-server-samples/"
@@ -182,7 +182,7 @@ def test_destino_vem_do_evento_e_nao_do_relogio(s3, monkeypatch):
 
     handler({**EVENTO_TABELA, "load_date": "2001-02-03"}, None)
 
-    assert chaves(s3) == ["adventureworks/financas/currency/load_date=2001-02-03/Currency.csv"]
+    assert chaves(s3) == ["adventureworks/currency/load_date=2001-02-03/Currency.csv"]
 
 
 def test_pedido_usa_timeout_de_30_segundos_e_user_agent_generico(s3, monkeypatch):

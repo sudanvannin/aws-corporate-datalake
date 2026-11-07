@@ -73,8 +73,8 @@ DESTINO_PTAX = Destino(
 
 def destino_tabela(tabela: Tabela, load_date: date) -> Destino:
     return Destino(
-        tabela_glue=f"{tabela.dominio}_{tabela.nome}",
-        pasta=f"adventureworks/{tabela.dominio}/{tabela.nome}/",
+        tabela_glue=f"adventureworks_{tabela.nome}",
+        pasta=f"adventureworks/{tabela.nome}/",
         quarentena=(
             f"_quarentena/adventureworks/{tabela.nome}/"
             f"load_date={load_date.isoformat()}/rejeitadas.jsonl"

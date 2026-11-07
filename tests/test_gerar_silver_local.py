@@ -68,7 +68,11 @@ def test_baixa_e_gera_a_silver_nos_caminhos_do_contrato(pasta):
     linhas, baixados = gerar(pasta, baixar, TABELAS)
 
     assert baixados == 4
-    assert sorted(linhas) == ["bcb_ptax_cotacao", "financas_currency", "rh_employee"]
+    assert sorted(linhas) == [
+        "adventureworks_currency",
+        "adventureworks_employee",
+        "bcb_ptax_cotacao",
+    ]
     assert sorted(p.name for p in (pasta / "data" / "raw").iterdir()) == [
         "Currency.csv",
         "Employee.csv",
@@ -81,7 +85,7 @@ def test_baixa_e_gera_a_silver_nos_caminhos_do_contrato(pasta):
     lido = pq.read_table(pasta / "data" / "silver" / "bcb_ptax_cotacao" / "dados.parquet")
     assert set(lido.column("moeda").to_pylist()) == {"USD", "EUR"}
     assert "national_id_number" not in pq.read_schema(
-        pasta / "data" / "silver" / "rh_employee" / "dados.parquet"
+        pasta / "data" / "silver" / "adventureworks_employee" / "dados.parquet"
     ).names
 
 
@@ -92,16 +96,15 @@ def test_ptax_usa_a_janela_fixa():
 
 def test_reaproveita_data_raw_sem_baixar_de_novo(pasta):
     gerar(pasta, Baixador(), TABELAS)
-    primeira = (pasta / "data" / "silver" / "financas_currency" / "dados.parquet").read_bytes()
+    parquet = pasta / "data" / "silver" / "adventureworks_currency" / "dados.parquet"
+    primeira = parquet.read_bytes()
     baixar = Baixador()
 
     _, baixados = gerar(pasta, baixar, TABELAS)
 
     assert baixar.urls == []
     assert baixados == 0
-    assert (pasta / "data" / "silver" / "financas_currency" / "dados.parquet").read_bytes() == (
-        primeira
-    )
+    assert parquet.read_bytes() == primeira
 
 
 def test_baixa_so_o_que_falta(pasta):
@@ -119,10 +122,11 @@ def test_baixa_so_o_que_falta(pasta):
 def test_falha_com_rejeicao_e_nao_grava_a_tabela(pasta):
     sujo = CURRENCY + b"colunas\ta\tmais\tdo que devia\n"
 
-    with pytest.raises(ErroPermanente, match=r"financas_currency: 1 rejeitadas.*colunas_diferentes"):
+    rejeitadas = r"adventureworks_currency: 1 rejeitadas.*colunas_diferentes"
+    with pytest.raises(ErroPermanente, match=rejeitadas):
         gerar(pasta, Baixador({url_tabela("Currency"): sujo}), TABELAS)
 
-    assert not (pasta / "data" / "silver" / "financas_currency").exists()
+    assert not (pasta / "data" / "silver" / "adventureworks_currency").exists()
 
 
 def test_falha_com_rejeicao_no_ptax(pasta):
@@ -139,7 +143,7 @@ def test_reexecucao_com_rejeicao_nao_esconde_o_erro_com_a_silver_anterior(pasta)
     gerar(pasta, Baixador(), TABELAS)
     (pasta / "data" / "raw" / "Currency.csv").write_bytes(b"linha ruim\n")
 
-    with pytest.raises(ErroPermanente, match="financas_currency"):
+    with pytest.raises(ErroPermanente, match="adventureworks_currency"):
         gerar(pasta, Baixador(), TABELAS)
 
 
