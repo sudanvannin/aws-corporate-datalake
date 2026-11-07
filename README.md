@@ -32,6 +32,8 @@ AdventureWorks (CSV)   API Banco Central
 | 4 | Job Spark, modelos dbt e Superset | Spark e dbt escritos, ainda não aplicados; Superset local pronto, sem conexão real ao Athena |
 | 5 | Redshift, demonstração e remoção de tudo | Terraform e scripts escritos, ainda não aplicados |
 
+Nada foi aplicado na AWS ainda. Para a primeira execução, siga [`docs/primeira-execucao.md`](docs/primeira-execucao.md): ele traz a ordem dos passos, os valores esperados e o que só a AWS confirma.
+
 ## Como aplicar a fase 1
 
 Não use credenciais do root. Use um usuário IAM com credenciais temporárias.
