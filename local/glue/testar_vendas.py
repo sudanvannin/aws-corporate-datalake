@@ -194,8 +194,8 @@ def conferir_tipos(nome, caminho, linhas, colunas):
             conferir(tipo_spark == tipo_lambda, f"{nome}.{coluna.nome}: {tipo_spark}")
         fisico = do_spark.schema.column(i).physical_type, da_lambda.schema.column(i).physical_type
         conferir(fisico[0] == fisico[1], f"{nome}.{coluna.nome}: físico {fisico}")
-        anulaveis = do_spark.schema_arrow.field(i).nullable, da_lambda.schema_arrow.field(i).nullable
-        opcionais += anulaveis[0] != anulaveis[1]
+        campos = do_spark.schema_arrow.field(i), da_lambda.schema_arrow.field(i)
+        opcionais += campos[0].nullable != campos[1].nullable
 
     metadados = do_spark.metadata
     for grupo in range(metadados.num_row_groups):
