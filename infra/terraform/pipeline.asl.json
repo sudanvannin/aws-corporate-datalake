@@ -139,7 +139,9 @@
       "ItemSelector": {
         "fonte": "bcb_ptax",
         "moeda.$": "$$.Map.Item.Value",
-        "load_date.$": "$.load_date"
+        "load_date.$": "$.load_date",
+        "data_inicial": "2022-01-01",
+        "data_final.$": "$.load_date"
       },
       "ItemProcessor": {
         "ProcessorConfig": {

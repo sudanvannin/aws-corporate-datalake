@@ -3,6 +3,7 @@
 import json
 import re
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -101,22 +102,37 @@ def test_moedas_sao_as_de_fontes():
 
 
 @pytest.mark.parametrize(
-    ("estado", "campos_aceitos", "fonte", "campo_item"),
+    ("estado", "campos_aceitos", "fonte", "campo_item", "janela"),
     [
-        ("IngerirTabelas", ingestao.CAMPOS_TABELA, "adventureworks", "tabela"),
-        ("IngerirMoedas", ingestao.CAMPOS_PTAX, "bcb_ptax", "moeda"),
-        ("TransformarTabelas", transformacao.CAMPOS_TABELA, "adventureworks", "tabela"),
+        ("IngerirTabelas", ingestao.CAMPOS_TABELA, "adventureworks", "tabela", {}),
+        (
+            "IngerirMoedas",
+            ingestao.CAMPOS_PTAX,
+            "bcb_ptax",
+            "moeda",
+            {"data_inicial": "2022-01-01", "data_final.$": "$.load_date"},
+        ),
+        ("TransformarTabelas", transformacao.CAMPOS_TABELA, "adventureworks", "tabela", {}),
     ],
 )
 def test_evento_dos_maps_tem_o_formato_que_o_handler_aceita(
-    estado, campos_aceitos, fonte, campo_item
+    estado, campos_aceitos, fonte, campo_item, janela
 ):
-    assert ESTADOS[estado]["ItemSelector"] == {
+    seletor = ESTADOS[estado]["ItemSelector"]
+    assert seletor == {
         "fonte": fonte,
         f"{campo_item}.$": "$$.Map.Item.Value",
         "load_date.$": "$.load_date",
+        **janela,
     }
-    assert {"fonte", campo_item, "load_date"} <= campos_aceitos
+    assert {campo.removesuffix(".$") for campo in seletor} <= campos_aceitos
+
+
+def test_janela_do_ptax_vai_de_2022_ate_o_load_date_no_handler():
+    seletor = ESTADOS["IngerirMoedas"]["ItemSelector"]
+    load_date = date(2026, 11, 7)
+    evento = {"data_inicial": seletor["data_inicial"], "data_final": load_date.isoformat()}
+    assert ingestao._janela(evento, load_date) == (date(2022, 1, 1), load_date)
 
 
 @pytest.mark.parametrize("estado", ["IngerirTabelas", "TransformarTabelas"])

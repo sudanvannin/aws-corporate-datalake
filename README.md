@@ -66,7 +66,7 @@ aws stepfunctions start-execution \
   --input '{"load_date": "2026-11-07"}'
 ```
 
-Cada execução baixa cerca de 45 MB da origem. O agendamento diário começa desligado: para ligá-lo, use `pipeline_schedule_state = "ENABLED"`.
+Cada execução baixa cerca de 47 MB da origem, dos quais cerca de 1 MB por moeda vem do histórico do PTAX desde 2022. Por causa desse início fixo, um `load_date` anterior a 2022-01-01 faz a execução falhar. O agendamento diário começa desligado: para ligá-lo, use `pipeline_schedule_state = "ENABLED"`.
 
 Depois das tabelas pequenas, o pipeline roda o job Glue de `SalesOrderHeader` e `SalesOrderDetail`. O job usa 2 DPU, com cobrança mínima de 1 minuto, a US$ 0,44 por DPU-hora: cerca de US$ 0,015 por tabela e US$ 0,03 por execução do pipeline.
 
