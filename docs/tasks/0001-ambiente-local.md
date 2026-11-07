@@ -48,9 +48,10 @@ Permitir que o `data-engineer` desenvolva e teste sem nenhuma chamada à AWS rea
 - Roda, nesta ordem: pytest, smoke do Glue e `sam build` seguido de `sam local invoke`, sempre com `--region us-east-1`.
 - Usa o `sam` do `PATH` e, se não houver, o de `.venv-sam/`. Funciona no Git Bash do Windows e no Linux.
 - Sem o daemon do Docker, termina com código diferente de zero e uma mensagem que diz isso, antes de iniciar os passos que dependem dele.
+- No WSL, não usa os executáveis `.exe` de `.venv/Scripts/` nem de `.venv-sam/Scripts/`, porque o WSL não repassa as variáveis exportadas a processos do Windows e o `sam.exe` poderia ler as credenciais reais do host. Sem venv Linux, termina com código diferente de zero e uma mensagem que diz isso, antes de executar o pytest ou o Docker. A detecção também precisa funcionar com `wsl -e`.
 
 ### README
-A seção "Desenvolvimento local" lista os pré-requisitos (Docker, Python 3.12), como criar os dois venvs e como rodar `scripts/smoke-local.sh`. A linha da fase 2 passa para "Ambiente local pronto".
+A seção "Desenvolvimento local" lista os pré-requisitos (Docker, Python 3.12), como criar os dois venvs e como rodar `scripts/smoke-local.sh`. A linha da fase 2 passa para "Ambiente local pronto". A seção também diz que, no WSL, os venvs precisam ser criados no próprio Linux, porque os do Windows são recusados.
 
 ## Critérios de aceitação
 Sem Docker:
@@ -71,3 +72,7 @@ Com o daemon do Docker ligado:
 11. `docker compose -f local/docker-compose.yml run --rm glue` com o smoke imprime `GLUE_SMOKE_OK linhas=3`.
 12. `sam local invoke` devolve `{"status": "ok"}`.
 13. `scripts/smoke-local.sh` termina com código 0.
+
+No WSL, com só os venvs do Windows no repositório:
+
+14. `scripts/smoke-local.sh` termina com código diferente de zero, diz que os venvs do Windows não servem no WSL e não executa nenhum `.exe` dos venvs. O Git Bash continua cumprindo o critério 13.
