@@ -12,7 +12,7 @@ from types import MappingProxyType
 
 from datalake.fontes import TABELAS
 
-COLUNA_LOAD_DATE = "_load_date"
+COLUNA_LOAD_DATE = "load_date"
 
 # O ETL dessas duas tabelas é o job Spark: a Lambda não as processa.
 TABELAS_SPARK = frozenset({"SalesOrderHeader", "SalesOrderDetail"})

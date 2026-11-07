@@ -76,7 +76,7 @@ def test_nomes_na_silver_sao_validos_e_unicos(tabela):
     nomes = nomes_silver(tabela)
     assert len(nomes) == len(set(nomes))
     assert not set(nomes) & RESERVADAS_ATHENA
-    assert all(re.fullmatch(r"_?[a-z][a-z0-9_]*", nome) for nome in nomes)
+    assert all(re.fullmatch(r"[a-z][a-z0-9_]*", nome) for nome in nomes)
 
 
 @todas
@@ -94,9 +94,9 @@ def test_chave_natural_existe_nao_e_anulavel_e_entra_na_silver(tabela):
 
 
 @todas
-def test_load_date_e_a_ultima_coluna_e_nao_e_anulavel(tabela):
+def test_data_de_carga_e_a_ultima_coluna_e_nao_e_anulavel(tabela):
     ultima = tabela.colunas_silver[-1]
-    assert (ultima.nome, ultima.tipo, ultima.anulavel) == ("_load_date", "date", False)
+    assert (ultima.nome, ultima.tipo, ultima.anulavel) == ("load_date", "date", False)
 
 
 @todas
@@ -138,7 +138,7 @@ def test_employee_tem_chave_e_colunas_da_silver():
         "sick_leave_hours",
         "current_flag",
         "modified_date",
-        "_load_date",
+        "load_date",
     ]
 
 
@@ -172,7 +172,7 @@ def test_contrato_do_ptax():
         ("cotacao_venda", "decimal(13,5)", False),
         ("paridade_compra", "decimal(13,5)", False),
         ("paridade_venda", "decimal(13,5)", False),
-        ("_load_date", "date", False),
+        ("load_date", "date", False),
     ]
 
 

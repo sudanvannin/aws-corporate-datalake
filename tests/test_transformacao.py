@@ -135,7 +135,7 @@ def conferir_contagens(retorno, lidas, gravadas, rejeitadas):
 # Leitura de volta do Parquet
 
 
-def test_currency_real_le_de_volta_com_nomes_tipos_valores_e_load_date(aws):
+def test_currency_real_le_de_volta_com_nomes_tipos_valores_e_data_de_carga(aws):
     s3, _ = aws
     carregar(s3, CURRENCY_REAL)
 
@@ -151,18 +151,18 @@ def test_currency_real_le_de_volta_com_nomes_tipos_valores_e_load_date(aws):
         "sobrepostas": 0,
     }
     lido = ler_parquet(s3, PARQUET_CURRENCY)
-    assert lido.schema.names == ["currency_code", "name", "modified_date", "_load_date"]
+    assert lido.schema.names == ["currency_code", "name", "modified_date", "load_date"]
     assert lido.schema.types == [pa.string(), pa.string(), pa.timestamp("ms"), pa.date32()]
     assert lido.slice(0, 1).to_pylist() == [
         {
             "currency_code": "AED",
             "name": "Emirati Dirham",
             "modified_date": datetime(2019, 4, 30),
-            "_load_date": LOAD_DATE,
+            "load_date": LOAD_DATE,
         }
     ]
     assert lido.num_rows == 105
-    assert set(lido["_load_date"].to_pylist()) == {LOAD_DATE}
+    assert set(lido["load_date"].to_pylist()) == {LOAD_DATE}
 
 
 def test_employee_real_le_de_volta_sem_as_colunas_excluidas(aws):
@@ -193,7 +193,7 @@ def test_employee_real_le_de_volta_sem_as_colunas_excluidas(aws):
         "sick_leave_hours": pa.int32(),
         "current_flag": pa.bool_(),
         "modified_date": pa.timestamp("ms"),
-        "_load_date": pa.date32(),
+        "load_date": pa.date32(),
     }
     linhas = lido.to_pylist()
     assert linhas[0] == {
@@ -208,7 +208,7 @@ def test_employee_real_le_de_volta_sem_as_colunas_excluidas(aws):
         "sick_leave_hours": 69,
         "current_flag": True,
         "modified_date": datetime(2014, 6, 30),
-        "_load_date": LOAD_DATE,
+        "load_date": LOAD_DATE,
     }
     assert linhas[2]["organization_node"] == "5AC0"
     assert linhas[3]["salaried_flag"] is False
@@ -662,7 +662,7 @@ def test_reexecucao_sem_rejeicoes_apaga_a_quarentena_anterior(aws):
     assert chaves(s3) == [PARQUET_CURRENCY]
 
 
-def test_quarentena_de_outro_load_date_nao_e_apagada(aws):
+def test_quarentena_de_outra_data_de_carga_nao_e_apagada(aws):
     s3, _ = aws
     outra = "_quarentena/adventureworks/currency/load_date=2026-11-06/rejeitadas.jsonl"
     s3.put_object(Bucket=SILVER, Key=outra, Body=b"antiga")
@@ -684,7 +684,7 @@ def test_outra_carga_troca_a_silver_inteira(aws):
 
     lido = ler_parquet(s3, PARQUET_CURRENCY)
     assert lido.num_rows == 2
-    assert set(lido["_load_date"].to_pylist()) == {amanha}
+    assert set(lido["load_date"].to_pylist()) == {amanha}
 
 
 # PTAX
@@ -753,12 +753,12 @@ def test_ptax_real_le_de_volta_com_nomes_tipos_e_valores_exatos(aws):
         "cotacao_venda": Decimal("5.18630"),
         "paridade_compra": Decimal("1.00000"),
         "paridade_venda": Decimal("1.00000"),
-        "_load_date": LOAD_DATE,
+        "load_date": LOAD_DATE,
     }
     assert tabelas_glue(glue) == ["bcb_ptax_cotacao"]
 
 
-def test_janelas_sobrepostas_nao_duplicam_e_fica_o_maior_load_date(aws):
+def test_janelas_sobrepostas_nao_duplicam_e_fica_a_maior_data_de_carga(aws):
     s3, _ = aws
     # A ordem das chaves no S3 é contrária à do load_date dentro da mesma moeda.
     antiga = chave_ptax(load_date="2026-10-01", janela="zzzz")
@@ -781,11 +781,11 @@ def test_janelas_sobrepostas_nao_duplicam_e_fica_o_maior_load_date(aws):
     assert QUARENTENA_PTAX not in chaves(s3)
     linhas = ler_parquet(s3, PARQUET_PTAX).to_pylist()
     assert linhas[0]["cotacao_compra"] == Decimal("2.22222")
-    assert linhas[0]["_load_date"] == date(2026, 11, 7)
-    assert linhas[1]["_load_date"] == date(2026, 10, 1)
+    assert linhas[0]["load_date"] == date(2026, 11, 7)
+    assert linhas[1]["load_date"] == date(2026, 10, 1)
 
 
-def test_empate_de_load_date_fica_a_maior_chave_no_s3():
+def test_empate_de_data_de_carga_fica_a_maior_chave_no_s3():
     menor = chave_ptax(janela="2026-01-01_2026-01-31")
     maior = chave_ptax(janela="2026-02-01_2026-02-28")
 
@@ -991,7 +991,7 @@ def test_catalogo_cria_a_tabela_com_location_tipos_serde_e_parametros(aws):
         ("currency_code", "string"),
         ("name", "string"),
         ("modified_date", "timestamp"),
-        ("_load_date", "date"),
+        ("load_date", "date"),
     ]
 
 
