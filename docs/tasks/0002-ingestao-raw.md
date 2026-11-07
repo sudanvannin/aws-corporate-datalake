@@ -46,7 +46,7 @@ Eventos:
 {"fonte": "bcb_ptax", "moeda": "USD", "load_date": "2026-11-07"}
 {"fonte": "bcb_ptax", "moeda": "USD", "load_date": "2026-11-07", "data_inicial": "2026-01-01", "data_final": "2026-03-31"}
 ```
-No PTAX, sem as datas, a janela vai de `load_date` menos 30 dias até `load_date`. As duas datas vêm juntas ou nenhuma vem, e `data_inicial` não pode ser maior que `data_final`.
+No PTAX, sem as datas, a janela vai de `load_date` menos 30 dias até `load_date`. As duas datas vêm juntas ou nenhuma vem, e `data_inicial` não pode ser maior que `data_final`. Campo desconhecido no evento é inválido, para que um erro de digitação nas datas não caia em silêncio na janela padrão.
 
 Retorno:
 ```json
@@ -56,7 +56,7 @@ Retorno:
 
 ### Caminhos na raw
 - `adventureworks/<dominio>/<tabela_em_snake_case>/load_date=AAAA-MM-DD/<Tabela>.csv`, por exemplo `adventureworks/vendas/sales_order_header/load_date=2026-11-07/SalesOrderHeader.csv`
-- `bcb/ptax/moeda=USD/load_date=AAAA-MM-DD/cotacoes.json`
+- `bcb/ptax/moeda=USD/load_date=AAAA-MM-DD/cotacoes_<data_inicial>_<data_final>.json`, com as datas em `AAAA-MM-DD`. A janela entra no nome para que um backfill no mesmo dia não apague a carga padrão.
 
 Cada objeto recebe os metadados S3 `origem-url` e `sha256`. O corpo é o da resposta, sem nenhuma alteração.
 
@@ -78,9 +78,10 @@ Rode com o `.venv` do projeto.
 2. `.venv/Scripts/python -m pytest -m rede` passa, com as 23 tabelas e o PTAX.
 3. Há teste de que a mesma carga executada duas vezes deixa um único objeto, com os mesmos bytes.
 4. Há teste de que HTTP 503 levanta `ErroTransitorio`, HTTP 404 levanta `ErroPermanente`, e que nenhum dos dois grava objeto.
-5. Há teste de evento inválido: fonte, tabela ou moeda desconhecidas, `load_date` ausente ou malformado, só uma das datas da janela, e janela invertida.
+5. Há teste de evento inválido: fonte, tabela ou moeda desconhecidas, `load_date` ausente ou malformado, só uma das datas da janela, janela invertida e campo desconhecido.
 6. Há teste de que tabela inexistente no mapeamento não dispara nenhuma requisição, e de que nenhum valor do evento é colocado na URL sem validação.
 7. Há teste de que os corpos gravados são idênticos aos recebidos, byte a byte, e de que `sha256` confere.
 8. `git grep -n "master" src/` não encontra nada.
 9. `git diff --name-only main...HEAD` lista só arquivos do escopo, mais a tarefa e o ADR.
 10. `git status --short` termina vazio.
+11. Há teste de que duas janelas diferentes do PTAX no mesmo `load_date` deixam dois objetos, e a carga padrão não é alterada pelo backfill.
