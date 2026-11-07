@@ -24,7 +24,7 @@ Ter o projeto dbt com o modelo estrela por domínio, testado de ponta a ponta co
 ## Contratos
 
 ### Versões
-`requirements-dbt.txt`: `dbt-core`, `dbt-athena`, `dbt-duckdb` e `sqlglot`, com versões fixadas por `==`. Comece por `dbt-athena==1.11.1` e `dbt-duckdb==1.11.1`, com o `dbt-core` compatível. Se não houver combinação que resolva, relate.
+`requirements-dbt.txt`: `dbt-core`, `dbt-athena`, `dbt-duckdb`, `duckdb` e `sqlglot`, com versões fixadas por `==`. Comece por `dbt-athena==1.11.1` e `dbt-duckdb==1.11.1`, com o `dbt-core` compatível. Se não houver combinação que resolva, relate.
 
 ### Perfis
 `dbt/profiles.yml` não contém segredo, e o dbt lê credenciais do ambiente padrão da AWS.
@@ -39,7 +39,7 @@ Todos materializados como `table`, com `format: parquet` e `write_compression: s
 
 | Domínio | Modelo | Grão | Conteúdo |
 |---|---|---|---|
-| `compartilhado` | `dim_data` | um dia | `data`, `ano`, `trimestre`, `mes`, `dia`, `ano_mes`, `dia_semana_iso` (segunda=1) e `fim_de_semana`, de 2022-01-01 a 2026-12-31 |
+| `compartilhado` | `dim_data` | um dia | `data`, `ano`, `trimestre`, `mes`, `dia`, `ano_mes`, `dia_semana_iso` (segunda=1) e `fim_de_semana`, de 2006-01-01 a 2026-12-31, porque as datas de RH começam em 2006 |
 | `compartilhado` | `dim_produto` | `product_id` | produto, subcategoria e categoria, com nulos virando `Sem categoria` |
 | `vendas` | `fct_vendas` | `sales_order_id`, `sales_order_detail_id` | `data_pedido`, `customer_id`, `territory_id`, `product_id`, `special_offer_id`, `sales_person_id`, `online_order_flag`, `order_qty`, `unit_price`, `unit_price_discount`, `line_total`, `cambio_usd_brl`, `line_total_brl` |
 | `vendas` | `dim_cliente` | `customer_id` | `territory_id`, `store_id`, `person_id` e `tipo_cliente` (`loja` se `store_id` não for nulo, senão `pessoa`) |
@@ -74,6 +74,7 @@ Em `schema.yml` e `dbt/tests/`, sem pacote externo, com um teste genérico próp
 - Contagens esperadas com os dados fixados: `fct_vendas` com 121.317 linhas, `fct_compras` e `fct_ordem_producao` com as contagens reais que você medir, e `fct_ordem_producao` com 72.591.
 - `cambio_usd_brl` e `line_total_brl` não nulos em todos os fatos.
 - Unicidade de `moeda`, `data` em `fct_cambio_diario`, sem buracos entre a primeira e a última data de cada moeda.
+- `unit_tests` do dbt em `fct_cambio_diario`, porque os dados reais não distinguem esta regra: dois `Fechamento` da mesma moeda e do mesmo dia, com cotações diferentes, deixam o de maior `data_hora_cotacao`.
 - Nenhuma coluna da gold com os nomes `national_id_number`, `login_id`, `birth_date`, `marital_status`, `credit_card_id` ou `credit_card_approval_code`.
 
 ### Silver local
