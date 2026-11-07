@@ -19,6 +19,8 @@ from datalake.fontes import MOEDAS, TABELAS, chave_ptax, chave_tabela, url_ptax,
 TIMEOUT_SEGUNDOS = 30
 JANELA_PADRAO_DIAS = 30
 USER_AGENT = "datalake-ingestao/1.0"
+CAMPOS_TABELA = frozenset({"fonte", "tabela", "load_date"})
+CAMPOS_PTAX = frozenset({"fonte", "moeda", "load_date", "data_inicial", "data_final"})
 
 
 class ErroTransitorio(Exception):
@@ -56,15 +58,23 @@ def _janela(evento: dict[str, Any], load_date: date) -> tuple[date, date]:
     return inicio, fim
 
 
+def _recusar_campos_desconhecidos(evento: dict[str, Any], aceitos: frozenset[str]) -> None:
+    desconhecidos = evento.keys() - aceitos
+    if desconhecidos:
+        raise ErroPermanente(f"campo desconhecido no evento: {sorted(desconhecidos, key=str)}")
+
+
 def _origem_e_destino(evento: dict[str, Any], load_date: date) -> tuple[str, str, str]:
     """Valida o evento e devolve a chave de origem, a URL e a chave no S3."""
     fonte = evento.get("fonte")
     if fonte == "adventureworks":
+        _recusar_campos_desconhecidos(evento, CAMPOS_TABELA)
         tabela = evento.get("tabela")
         if not isinstance(tabela, str) or tabela not in TABELAS:
             raise ErroPermanente(f"tabela desconhecida: {tabela!r}")
         return tabela, url_tabela(tabela), chave_tabela(tabela, load_date)
     if fonte == "bcb_ptax":
+        _recusar_campos_desconhecidos(evento, CAMPOS_PTAX)
         moeda = evento.get("moeda")
         if not isinstance(moeda, str) or moeda not in MOEDAS:
             raise ErroPermanente(f"moeda desconhecida: {moeda!r}")

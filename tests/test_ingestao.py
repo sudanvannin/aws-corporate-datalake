@@ -470,12 +470,37 @@ def test_evento_invalido_e_permanente_sem_requisicao_e_sem_gravar(s3, monkeypatc
     assert chaves(s3) == []
 
 
-def test_campos_de_outra_fonte_nao_chegam_a_url(s3, monkeypatch):
+# O restante de cada evento é válido: o erro só pode vir do campo a mais.
+EVENTOS_COM_CAMPO_DESCONHECIDO = {
+    "tabela-com-moeda": {**EVENTO_TABELA, "moeda": "USD"},
+    "tabela-com-moeda-nula": {**EVENTO_TABELA, "moeda": None},
+    "tabela-com-data-inicial": {**EVENTO_TABELA, "data_inicial": "2026-01-01"},
+    "tabela-com-data-final": {**EVENTO_TABELA, "data_final": "2026-01-01"},
+    "tabela-com-janela": {**EVENTO_TABELA, "data_inicial": "2026-01-01", "data_final": "2026-01-02"},
+    "tabela-com-campo-qualquer": {**EVENTO_TABELA, "x": 1},
+    "ptax-com-tabela": {**EVENTO_PTAX, "tabela": "Currency"},
+    "ptax-com-campo-qualquer": {**EVENTO_PTAX, "x": 1},
+    "ptax-com-maiuscula": {**EVENTO_PTAX, "Load_Date": "2026-11-07"},
+    "ptax-com-datas-com-erro-de-digitacao": {
+        **EVENTO_PTAX,
+        "data_incial": "2026-01-01",
+        "data_fnal": "2026-03-31",
+    },
+    "ptax-com-janela-e-campo-a-mais": {**EVENTO_BACKFILL, "x": 1},
+}
+
+
+@pytest.mark.parametrize(
+    "evento", EVENTOS_COM_CAMPO_DESCONHECIDO.values(), ids=EVENTOS_COM_CAMPO_DESCONHECIDO.keys()
+)
+def test_campo_desconhecido_ou_de_outra_fonte_e_invalido(s3, monkeypatch, evento):
     urlopen_falso = dublar_http(monkeypatch, CSV_REAL)
 
-    handler({**EVENTO_TABELA, "moeda": "INJETADO", "data_inicial": "INJETADO"}, None)
+    with pytest.raises(ErroPermanente, match="campo desconhecido"):
+        handler(evento, None)
 
-    assert url_pedida(urlopen_falso) == URL_TABELA
+    urlopen_falso.assert_not_called()
+    assert chaves(s3) == []
 
 
 # Configuração e S3
