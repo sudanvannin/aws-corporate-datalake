@@ -36,7 +36,10 @@ Nada foi aplicado na AWS e não há consumidores fora do repositório, então mu
 | Taxa de câmbio | `cambio_<de>_<para>` | `cambio_usd_brl` |
 | Cotação do BCB | `cotacao_<lado>`, em BRL | `cotacao_compra`, `cotacao_venda` |
 | Quantidade | `quantidade` ou `quantidade_<o quê>` | `quantidade`, `quantidade_estocada`, `quantidade_refugada` |
-| Fração entre 0 e 1 | `taxa_<o quê>` | `taxa_desconto`, `taxa_imposto` |
+| Paridade do BCB | `paridade_<lado>` | `paridade_compra`, `paridade_venda` |
+| Fração entre 0 e 1 | `taxa_<o quê>` | `taxa_desconto`, `taxa_comissao` |
+| Valor entre 0 e 100 | `percentual_<o quê>` | `percentual_imposto` |
+| Hora do dia, como texto | `hora_<evento>` | `hora_inicio`, `hora_fim` |
 | Contagem de dias | `dias_<o quê>` | `dias_atraso` |
 | Texto | `nome`, `nome_<o quê>`, `descricao`, `tipo_<o quê>` | `nome_categoria`, `tipo_cliente` |
 | Código de moeda | `moeda`, `moeda_origem`, `moeda_destino` | ISO 4217 |
