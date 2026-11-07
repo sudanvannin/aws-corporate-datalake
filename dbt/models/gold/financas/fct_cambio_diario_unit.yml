@@ -1,0 +1,36 @@
+version: 2
+
+unit_tests:
+  - name: fica_o_fechamento_de_maior_data_hora
+    description: >-
+      Dois Fechamento da mesma moeda e do mesmo dia, com cotações diferentes, deixam o de maior
+      data_hora_cotacao. Os dados reais não distinguem esta regra: os únicos dois do mesmo dia têm
+      cotações iguais. Outros boletins ficam de fora, e não há linha antes da primeira cotação nem
+      depois da última.
+    model: fct_cambio_diario
+    given:
+      - input: ref('dim_data')
+        rows:
+          - {data: 2024-03-03}
+          - {data: 2024-03-04}
+          - {data: 2024-03-05}
+          - {data: 2024-03-06}
+      # Em SQL porque, no DuckDB, a fonte é um arquivo: o dbt não acha uma relação de onde ler
+      # os tipos, e o fixture em linhas falha. O SQL é o mesmo no Trino.
+      - input: source('silver', 'bcb_ptax_cotacao')
+        format: sql
+        rows: |
+          select 'USD' as moeda, date '2024-03-04' as data_cotacao, timestamp '2024-03-04 13:10:00' as data_hora_cotacao, 'Fechamento' as tipo_boletim, cast(5.1 as decimal(13, 5)) as cotacao_compra, cast(5.2 as decimal(13, 5)) as cotacao_venda, cast(1.0 as decimal(13, 5)) as paridade_compra, cast(1.0 as decimal(13, 5)) as paridade_venda
+          union all
+          select 'USD' as moeda, date '2024-03-04' as data_cotacao, timestamp '2024-03-04 13:05:00' as data_hora_cotacao, 'Fechamento' as tipo_boletim, cast(4.1 as decimal(13, 5)) as cotacao_compra, cast(4.2 as decimal(13, 5)) as cotacao_venda, cast(2.0 as decimal(13, 5)) as paridade_compra, cast(2.0 as decimal(13, 5)) as paridade_venda
+          union all
+          select 'USD' as moeda, date '2024-03-04' as data_cotacao, timestamp '2024-03-04 18:00:00' as data_hora_cotacao, 'Abertura' as tipo_boletim, cast(9.1 as decimal(13, 5)) as cotacao_compra, cast(9.2 as decimal(13, 5)) as cotacao_venda, cast(3.0 as decimal(13, 5)) as paridade_compra, cast(3.0 as decimal(13, 5)) as paridade_venda
+          union all
+          select 'USD' as moeda, date '2024-03-05' as data_cotacao, timestamp '2024-03-05 13:00:00' as data_hora_cotacao, 'Fechamento' as tipo_boletim, cast(6.1 as decimal(13, 5)) as cotacao_compra, cast(6.2 as decimal(13, 5)) as cotacao_venda, cast(1.0 as decimal(13, 5)) as paridade_compra, cast(1.0 as decimal(13, 5)) as paridade_venda
+          union all
+          select 'EUR' as moeda, date '2024-03-04' as data_cotacao, timestamp '2024-03-04 13:01:00' as data_hora_cotacao, 'Fechamento' as tipo_boletim, cast(7.1 as decimal(13, 5)) as cotacao_compra, cast(7.2 as decimal(13, 5)) as cotacao_venda, cast(1.1 as decimal(13, 5)) as paridade_compra, cast(1.1 as decimal(13, 5)) as paridade_venda
+    expect:
+      rows:
+        - {moeda: USD, data: 2024-03-04, cotacao_compra: 5.10000, cotacao_venda: 5.20000, paridade_compra: 1.00000, paridade_venda: 1.00000, data_cotacao_origem: 2024-03-04, dia_util: true}
+        - {moeda: USD, data: 2024-03-05, cotacao_compra: 6.10000, cotacao_venda: 6.20000, paridade_compra: 1.00000, paridade_venda: 1.00000, data_cotacao_origem: 2024-03-05, dia_util: true}
+        - {moeda: EUR, data: 2024-03-04, cotacao_compra: 7.10000, cotacao_venda: 7.20000, paridade_compra: 1.10000, paridade_venda: 1.10000, data_cotacao_origem: 2024-03-04, dia_util: true}
