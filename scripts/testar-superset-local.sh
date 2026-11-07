@@ -52,8 +52,14 @@ PY
 export SUPERSET_ESPERADO
 echo "sum(line_total_brl)=$SUPERSET_ESPERADO"
 
+# O unset acima não basta: o compose também lê as variáveis repassadas de um .env na pasta do projeto
+# e de COMPOSE_ENV_FILES. Um --env-file vazio substitui o .env. O arquivo fica em data/, ignorada pelo
+# Git, com caminho relativo, porque o docker do Windows não acharia um caminho /tmp do Git Bash.
+unset COMPOSE_ENV_FILES
+env_vazio="$(mktemp data/superset-env-vazio.XXXXXX)"
+
 # Projeto próprio, para o teste não tocar no volume de quem usa o Superset local.
-compose=(docker compose -p superset-local-teste -f local/superset/docker-compose.yml)
+compose=(docker compose --env-file "$env_vazio" -p superset-local-teste -f local/superset/docker-compose.yml)
 
 limpar() {
   local codigo=$?
@@ -62,11 +68,32 @@ limpar() {
     echo "ERRO: não foi possível remover o container e o volume do teste." >&2
     [ "$codigo" -ne 0 ] || codigo=1
   }
+  rm -f "$env_vazio"
   exit "$codigo"
 }
 trap limpar EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
+echo "==> Isolamento da AWS"
+# A saída resolvida tem os segredos: ela só passa pelo pipe, e o Python imprime apenas nomes.
+"${compose[@]}" config --format json | "$python_dbt" -I -c '
+import json
+import sys
+
+ambiente = json.load(sys.stdin.buffer)["services"]["superset"]["environment"]
+nomes = (
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_SESSION_TOKEN",
+    "ATHENA_S3_STAGING_DIR",
+    "ATHENA_WORK_GROUP",
+)
+repassadas = [nome for nome in nomes if ambiente.get(nome)]
+if repassadas:
+    raise SystemExit("variaveis repassadas ao container: " + ", ".join(repassadas))
+print("ISOLAMENTO_OK variaveis=" + str(len(nomes)))
+' || falhar "o compose repassaria variáveis da AWS ou do Athena ao container: nada foi iniciado."
 
 mostrar_logs_e_falhar() {
   # Os segredos não aparecem nos logs: a conferência no fim do teste garante isso.

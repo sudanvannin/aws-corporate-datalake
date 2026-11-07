@@ -178,3 +178,20 @@ def test_teste_local_nunca_define_as_variaveis_do_athena():
     texto = (RAIZ / "scripts" / "testar-superset-local.sh").read_text(encoding="utf-8")
     assert not re.search(r"(^|\s)(export\s+)?ATHENA_(S3_STAGING_DIR|WORK_GROUP)=", texto)
     assert "unset ATHENA_S3_STAGING_DIR ATHENA_WORK_GROUP" in texto
+
+
+def test_teste_local_nao_le_arquivos_de_ambiente_do_compose():
+    texto = (RAIZ / "scripts" / "testar-superset-local.sh").read_text(encoding="utf-8")
+    assert re.search(r"^unset COMPOSE_ENV_FILES$", texto, flags=re.M)
+    assert re.search(r'^env_vazio="\$\(mktemp [^)]+\)"$', texto, flags=re.M)
+    assert re.search(r'^compose=\(docker compose --env-file "\$env_vazio" ', texto, flags=re.M)
+    # Todas as chamadas passam pela lista que tem o --env-file.
+    assert len(re.findall(r"docker compose", texto)) == 1
+
+
+def test_teste_local_confere_o_isolamento_antes_de_subir():
+    texto = (RAIZ / "scripts" / "testar-superset-local.sh").read_text(encoding="utf-8")
+    assert texto.index('"${compose[@]}" config --format json') < texto.index('"${compose[@]}" build')
+    assert texto.index('"${compose[@]}" config --format json') < texto.index('"${compose[@]}" up -d')
+    for nome in REPASSADAS:
+        assert f'"{nome}"' in texto
