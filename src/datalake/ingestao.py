@@ -69,7 +69,7 @@ def _origem_e_destino(evento: dict[str, Any], load_date: date) -> tuple[str, str
         if not isinstance(moeda, str) or moeda not in MOEDAS:
             raise ErroPermanente(f"moeda desconhecida: {moeda!r}")
         inicio, fim = _janela(evento, load_date)
-        return moeda, url_ptax(moeda, inicio, fim), chave_ptax(moeda, load_date)
+        return moeda, url_ptax(moeda, inicio, fim), chave_ptax(moeda, load_date, inicio, fim)
     raise ErroPermanente(f"fonte desconhecida: {fonte!r}")
 
 

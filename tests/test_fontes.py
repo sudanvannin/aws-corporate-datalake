@@ -87,7 +87,7 @@ def test_url_ptax_usa_datas_em_mes_dia_ano():
     )
 
 
-def test_chave_ptax():
-    assert chave_ptax("USD", date(2026, 11, 7)) == (
-        "bcb/ptax/moeda=USD/load_date=2026-11-07/cotacoes.json"
+def test_chave_ptax_leva_a_janela_em_ano_mes_dia():
+    assert chave_ptax("USD", date(2026, 11, 7), date(2026, 1, 2), date(2026, 3, 31)) == (
+        "bcb/ptax/moeda=USD/load_date=2026-11-07/cotacoes_2026-01-02_2026-03-31.json"
     )

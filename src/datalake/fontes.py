@@ -76,5 +76,8 @@ def chave_tabela(tabela: str, load_date: date) -> str:
     )
 
 
-def chave_ptax(moeda: str, load_date: date) -> str:
-    return f"bcb/ptax/moeda={moeda}/load_date={load_date.isoformat()}/cotacoes.json"
+def chave_ptax(moeda: str, load_date: date, inicio: date, fim: date) -> str:
+    return (
+        f"bcb/ptax/moeda={moeda}/load_date={load_date.isoformat()}/"
+        f"cotacoes_{inicio.isoformat()}_{fim.isoformat()}.json"
+    )

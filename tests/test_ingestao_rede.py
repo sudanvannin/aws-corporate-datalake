@@ -97,4 +97,7 @@ def test_ptax_real_com_janela_padrao(s3):
         {"fonte": "bcb_ptax", "moeda": "USD", "load_date": "2026-10-31"}, None
     )
 
+    assert retorno["key"] == (
+        "bcb/ptax/moeda=USD/load_date=2026-10-31/cotacoes_2026-10-01_2026-10-31.json"
+    )
     assert json.loads(conferir_objeto(s3, retorno))["value"]

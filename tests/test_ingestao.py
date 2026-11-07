@@ -21,8 +21,9 @@ PTAX_VAZIO = b'{"@odata.context":"https://exemplo/odata$metadata#x","value":[]}'
 
 EVENTO_TABELA = {"fonte": "adventureworks", "tabela": "Currency", "load_date": "2026-11-07"}
 EVENTO_PTAX = {"fonte": "bcb_ptax", "moeda": "USD", "load_date": "2026-11-07"}
+EVENTO_BACKFILL = {**EVENTO_PTAX, "data_inicial": "2026-01-01", "data_final": "2026-03-31"}
 CHAVE_TABELA = "adventureworks/financas/currency/load_date=2026-11-07/Currency.csv"
-CHAVE_PTAX = "bcb/ptax/moeda=USD/load_date=2026-11-07/cotacoes.json"
+CHAVE_PTAX = "bcb/ptax/moeda=USD/load_date=2026-11-07/cotacoes_2026-10-08_2026-11-07.json"
 URL_TABELA = (
     "https://raw.githubusercontent.com/microsoft/sql-server-samples/"
     "1346b94fab23bfa7edfdb32afae52282ddc3bfaa/"
@@ -123,6 +124,9 @@ def test_ptax_sem_datas_usa_os_30_dias_ate_load_date(s3, monkeypatch):
         f"{BASE_PTAX}?@moeda='USD'&@dataInicial='12-16-2025'"
         "&@dataFinalCotacao='01-15-2026'&$format=json"
     )
+    assert chaves(s3) == [
+        "bcb/ptax/moeda=USD/load_date=2026-01-15/cotacoes_2025-12-16_2026-01-15.json"
+    ]
 
 
 def test_ptax_com_janela_explicita_grava_no_load_date(s3, monkeypatch):
@@ -141,7 +145,9 @@ def test_ptax_com_janela_explicita_grava_no_load_date(s3, monkeypatch):
         f"{BASE_PTAX}?@moeda='EUR'&@dataInicial='01-01-2026'"
         "&@dataFinalCotacao='03-31-2026'&$format=json"
     )
-    assert chaves(s3) == ["bcb/ptax/moeda=EUR/load_date=2026-11-07/cotacoes.json"]
+    assert chaves(s3) == [
+        "bcb/ptax/moeda=EUR/load_date=2026-11-07/cotacoes_2026-01-01_2026-03-31.json"
+    ]
 
 
 def test_janela_de_um_dia_e_valida(s3, monkeypatch):
@@ -149,7 +155,9 @@ def test_janela_de_um_dia_e_valida(s3, monkeypatch):
 
     handler({**EVENTO_PTAX, "data_inicial": "2026-10-01", "data_final": "2026-10-01"}, None)
 
-    assert chaves(s3) == [CHAVE_PTAX]
+    assert chaves(s3) == [
+        "bcb/ptax/moeda=USD/load_date=2026-11-07/cotacoes_2026-10-01_2026-10-01.json"
+    ]
 
 
 def test_lista_vazia_do_ptax_e_valida(s3, monkeypatch):
@@ -230,7 +238,12 @@ def test_metadado_origem_url_e_a_url_pedida(s3, monkeypatch, evento, corpo, url)
 
 
 @pytest.mark.parametrize(
-    ("evento", "corpo"), [(EVENTO_TABELA, CSV_REAL), (EVENTO_PTAX, PTAX_REAL)], ids=["csv", "ptax"]
+    ("evento", "corpo"),
+    [
+        pytest.param(EVENTO_TABELA, CSV_REAL, id="csv"),
+        pytest.param(EVENTO_PTAX, PTAX_REAL, id="ptax"),
+        pytest.param(EVENTO_BACKFILL, PTAX_REAL, id="ptax-backfill"),
+    ],
 )
 def test_mesma_carga_duas_vezes_deixa_um_unico_objeto_com_os_mesmos_bytes(
     s3, monkeypatch, evento, corpo
@@ -244,6 +257,40 @@ def test_mesma_carga_duas_vezes_deixa_um_unico_objeto_com_os_mesmos_bytes(
     assert primeira == segunda
     assert chaves(s3) == [primeira["key"]]
     assert s3.get_object(Bucket=BUCKET, Key=primeira["key"])["Body"].read() == corpo
+
+
+def test_backfill_no_mesmo_load_date_nao_altera_a_carga_padrao(s3, monkeypatch):
+    dublar_http(monkeypatch, PTAX_REAL)
+    padrao = handler(EVENTO_PTAX, None)
+    antes = s3.get_object(Bucket=BUCKET, Key=CHAVE_PTAX)
+
+    dublar_http(monkeypatch, PTAX_VAZIO)
+    backfill = handler(EVENTO_BACKFILL, None)
+
+    chave_backfill = (
+        "bcb/ptax/moeda=USD/load_date=2026-11-07/cotacoes_2026-01-01_2026-03-31.json"
+    )
+    assert backfill["key"] == chave_backfill
+    assert sorted(chaves(s3)) == sorted([padrao["key"], chave_backfill])
+    depois = s3.get_object(Bucket=BUCKET, Key=CHAVE_PTAX)
+    assert depois["Body"].read() == PTAX_REAL
+    assert depois["Metadata"] == antes["Metadata"]
+    assert depois["ETag"] == antes["ETag"]
+    assert depois["LastModified"] == antes["LastModified"]
+    assert s3.get_object(Bucket=BUCKET, Key=chave_backfill)["Body"].read() == PTAX_VAZIO
+
+
+def test_duas_janelas_explicitas_no_mesmo_load_date_deixam_dois_objetos(s3, monkeypatch):
+    dublar_http(monkeypatch, PTAX_REAL)
+    primeira = handler({**EVENTO_PTAX, "data_inicial": "2026-01-01", "data_final": "2026-01-31"}, None)
+
+    dublar_http(monkeypatch, PTAX_VAZIO)
+    segunda = handler({**EVENTO_PTAX, "data_inicial": "2026-02-01", "data_final": "2026-02-28"}, None)
+
+    assert primeira["key"] != segunda["key"]
+    assert sorted(chaves(s3)) == sorted([primeira["key"], segunda["key"]])
+    assert s3.get_object(Bucket=BUCKET, Key=primeira["key"])["Body"].read() == PTAX_REAL
+    assert s3.get_object(Bucket=BUCKET, Key=segunda["key"])["Body"].read() == PTAX_VAZIO
 
 
 def test_falha_depois_de_uma_carga_boa_preserva_o_objeto_anterior(s3, monkeypatch):
