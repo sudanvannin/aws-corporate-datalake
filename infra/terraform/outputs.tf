@@ -13,3 +13,15 @@ output "role_arns" {
     analyst   = aws_iam_role.analyst.arn
   }
 }
+
+output "state_machine_arn" {
+  value = aws_sfn_state_machine.pipeline.arn
+}
+
+output "lambda_functions" {
+  value = { for nome, funcao in aws_lambda_function.pipeline : nome => funcao.function_name }
+}
+
+output "glue_databases" {
+  value = { for camada, banco in aws_glue_catalog_database.camada : camada => banco.name }
+}

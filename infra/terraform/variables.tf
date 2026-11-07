@@ -31,3 +31,25 @@ variable "athena_query_limit_mb" {
     error_message = "O limite por consulta do Athena precisa ser de pelo menos 10 MB."
   }
 }
+
+variable "pandas_layer_arn" {
+  description = "Layer do AWS SDK for pandas, fonte do pyarrow em produção: versão 3.18.0, Python 3.12, x86_64, us-east-1."
+  type        = string
+  default     = "arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python312:32"
+
+  validation {
+    condition     = can(regex("^arn:aws:lambda:[a-z0-9-]+:[0-9]{12}:layer:[A-Za-z0-9_-]+:[0-9]+$", var.pandas_layer_arn))
+    error_message = "pandas_layer_arn precisa ser o ARN de uma layer, com a versão."
+  }
+}
+
+variable "pipeline_schedule_state" {
+  description = "Estado do agendamento do pipeline: ENABLED ou DISABLED."
+  type        = string
+  default     = "DISABLED"
+
+  validation {
+    condition     = contains(["ENABLED", "DISABLED"], var.pipeline_schedule_state)
+    error_message = "pipeline_schedule_state precisa ser ENABLED ou DISABLED."
+  }
+}

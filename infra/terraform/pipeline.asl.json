@@ -1,0 +1,244 @@
+{
+  "Comment": "Leva o AdventureWorks e o PTAX da origem até a silver. Reexecutar com o mesmo load_date reprocessa a carga.",
+  "StartAt": "VerificarLoadDate",
+  "States": {
+    "VerificarLoadDate": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.load_date",
+          "IsPresent": true,
+          "Next": "UsarLoadDateInformado"
+        }
+      ],
+      "Default": "UsarDataDaExecucao"
+    },
+    "UsarLoadDateInformado": {
+      "Type": "Pass",
+      "Parameters": {
+        "load_date.$": "$.load_date"
+      },
+      "Next": "DefinirCargas"
+    },
+    "UsarDataDaExecucao": {
+      "Type": "Pass",
+      "Parameters": {
+        "load_date.$": "States.ArrayGetItem(States.StringSplit($$.Execution.StartTime, 'T'), 0)"
+      },
+      "Next": "DefinirCargas"
+    },
+    "DefinirCargas": {
+      "Type": "Pass",
+      "Parameters": {
+        "load_date.$": "$.load_date",
+        "tabelas_ingestao": [
+          "SalesOrderHeader",
+          "SalesOrderDetail",
+          "Customer",
+          "SalesTerritory",
+          "SpecialOffer",
+          "SalesPerson",
+          "PurchaseOrderHeader",
+          "PurchaseOrderDetail",
+          "Vendor",
+          "ShipMethod",
+          "Product",
+          "ProductSubcategory",
+          "ProductCategory",
+          "WorkOrder",
+          "ScrapReason",
+          "Employee",
+          "Department",
+          "EmployeeDepartmentHistory",
+          "EmployeePayHistory",
+          "Shift",
+          "Currency",
+          "CurrencyRate",
+          "SalesTaxRate"
+        ],
+        "moedas": [
+          "USD",
+          "EUR"
+        ],
+        "tabelas_transformacao": [
+          "Customer",
+          "SalesTerritory",
+          "SpecialOffer",
+          "SalesPerson",
+          "PurchaseOrderHeader",
+          "PurchaseOrderDetail",
+          "Vendor",
+          "ShipMethod",
+          "Product",
+          "ProductSubcategory",
+          "ProductCategory",
+          "WorkOrder",
+          "ScrapReason",
+          "Employee",
+          "Department",
+          "EmployeeDepartmentHistory",
+          "EmployeePayHistory",
+          "Shift",
+          "Currency",
+          "CurrencyRate",
+          "SalesTaxRate"
+        ]
+      },
+      "Next": "IngerirTabelas"
+    },
+    "IngerirTabelas": {
+      "Type": "Map",
+      "MaxConcurrency": 4,
+      "ItemsPath": "$.tabelas_ingestao",
+      "ItemSelector": {
+        "fonte": "adventureworks",
+        "tabela.$": "$$.Map.Item.Value",
+        "load_date.$": "$.load_date"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "IngerirTabela",
+        "States": {
+          "IngerirTabela": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${ingestao_arn}",
+              "Payload.$": "$"
+            },
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "ErroTransitorio",
+                  "Lambda.ServiceException",
+                  "Lambda.AWSLambdaException",
+                  "Lambda.SdkClientException",
+                  "Lambda.TooManyRequestsException"
+                ],
+                "IntervalSeconds": 5,
+                "MaxAttempts": 3,
+                "BackoffRate": 2
+              }
+            ],
+            "End": true
+          }
+        }
+      },
+      "ResultPath": null,
+      "Next": "IngerirMoedas"
+    },
+    "IngerirMoedas": {
+      "Type": "Map",
+      "ItemsPath": "$.moedas",
+      "ItemSelector": {
+        "fonte": "bcb_ptax",
+        "moeda.$": "$$.Map.Item.Value",
+        "load_date.$": "$.load_date"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "IngerirMoeda",
+        "States": {
+          "IngerirMoeda": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${ingestao_arn}",
+              "Payload.$": "$"
+            },
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "ErroTransitorio",
+                  "Lambda.ServiceException",
+                  "Lambda.AWSLambdaException",
+                  "Lambda.SdkClientException",
+                  "Lambda.TooManyRequestsException"
+                ],
+                "IntervalSeconds": 5,
+                "MaxAttempts": 3,
+                "BackoffRate": 2
+              }
+            ],
+            "End": true
+          }
+        }
+      },
+      "ResultPath": null,
+      "Next": "TransformarTabelas"
+    },
+    "TransformarTabelas": {
+      "Type": "Map",
+      "MaxConcurrency": 4,
+      "ItemsPath": "$.tabelas_transformacao",
+      "ItemSelector": {
+        "fonte": "adventureworks",
+        "tabela.$": "$$.Map.Item.Value",
+        "load_date.$": "$.load_date"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "TransformarTabela",
+        "States": {
+          "TransformarTabela": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${transformacao_arn}",
+              "Payload.$": "$"
+            },
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "ErroTransitorio",
+                  "Lambda.ServiceException",
+                  "Lambda.AWSLambdaException",
+                  "Lambda.SdkClientException",
+                  "Lambda.TooManyRequestsException"
+                ],
+                "IntervalSeconds": 5,
+                "MaxAttempts": 3,
+                "BackoffRate": 2
+              }
+            ],
+            "End": true
+          }
+        }
+      },
+      "ResultPath": null,
+      "Next": "TransformarPtax"
+    },
+    "TransformarPtax": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${transformacao_arn}",
+        "Payload": {
+          "fonte": "bcb_ptax"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "ErroTransitorio",
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 5,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "ResultPath": null,
+      "End": true
+    }
+  }
+}

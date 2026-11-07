@@ -193,3 +193,75 @@ resource "aws_iam_role_policy" "analyst" {
   role   = aws_iam_role.analyst.id
   policy = data.aws_iam_policy_document.analyst.json
 }
+
+# Step Functions: só invoca as duas funções do pipeline.
+data "aws_iam_policy_document" "assume_pipeline" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["states.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account_id]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "pipeline" {
+  statement {
+    actions   = ["lambda:InvokeFunction"]
+    resources = [for funcao in aws_lambda_function.pipeline : funcao.arn]
+  }
+}
+
+resource "aws_iam_role" "pipeline" {
+  name               = "${var.project}-pipeline"
+  assume_role_policy = data.aws_iam_policy_document.assume_pipeline.json
+}
+
+resource "aws_iam_role_policy" "pipeline" {
+  name   = "invoke-lambdas"
+  role   = aws_iam_role.pipeline.id
+  policy = data.aws_iam_policy_document.pipeline.json
+}
+
+# Scheduler: só inicia a máquina do pipeline.
+data "aws_iam_policy_document" "assume_scheduler" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["scheduler.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account_id]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "scheduler" {
+  statement {
+    actions   = ["states:StartExecution"]
+    resources = [aws_sfn_state_machine.pipeline.arn]
+  }
+}
+
+resource "aws_iam_role" "scheduler" {
+  name               = "${var.project}-scheduler"
+  assume_role_policy = data.aws_iam_policy_document.assume_scheduler.json
+}
+
+resource "aws_iam_role_policy" "scheduler" {
+  name   = "start-pipeline"
+  role   = aws_iam_role.scheduler.id
+  policy = data.aws_iam_policy_document.scheduler.json
+}
