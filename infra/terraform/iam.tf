@@ -170,6 +170,13 @@ data "aws_iam_policy_document" "analyst" {
     resources = ["${local.silver_arn}/*", "${local.gold_arn}/*"]
   }
 
+  # A quarentena guarda a linha original, com colunas sensíveis (ADR 0001).
+  statement {
+    effect    = "Deny"
+    actions   = ["s3:GetObject"]
+    resources = ["${local.silver_arn}/_quarentena/*"]
+  }
+
   statement {
     actions   = ["s3:GetObject", "s3:PutObject", "s3:AbortMultipartUpload"]
     resources = ["${local.results_arn}/*"]
