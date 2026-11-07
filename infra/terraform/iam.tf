@@ -42,9 +42,13 @@ data "aws_iam_policy_document" "ingest" {
     resources = [local.raw_arn]
   }
 
+  # Só os prefixos de dados: _artefatos/ guarda o código que roda na role transform.
   statement {
-    actions   = ["s3:PutObject", "s3:AbortMultipartUpload"]
-    resources = ["${local.raw_arn}/*"]
+    actions = ["s3:PutObject", "s3:AbortMultipartUpload"]
+    resources = [
+      "${local.raw_arn}/adventureworks/*",
+      "${local.raw_arn}/bcb/*",
+    ]
   }
 }
 

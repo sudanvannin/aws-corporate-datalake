@@ -4,6 +4,7 @@ import io
 import os
 import zipfile
 from collections import defaultdict
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,7 @@ import hcl2
 import pytest
 from hcl2.utils import SerializationOptions
 
+from datalake.fontes import MOEDAS, TABELAS, chave_ptax, chave_tabela
 from datalake.vendas_spark import ARGUMENTOS
 
 RAIZ = Path(__file__).parent.parent
@@ -324,6 +326,20 @@ def test_scheduler_so_inicia_a_maquina():
     assert statements[0]["actions"] == ["states:StartExecution"]
     assert statements[0]["resources"] == ["${aws_sfn_state_machine.pipeline.arn}"]
     assert "scheduler.amazonaws.com" in str(_statements("assume_scheduler"))
+
+
+def test_ingest_so_escreve_nos_prefixos_que_a_ingestao_usa():
+    escrita = [s for s in _statements("ingest") if "s3:PutObject" in s["actions"]]
+    assert len(escrita) == 1
+    assert set(escrita[0]["actions"]) == {"s3:PutObject", "s3:AbortMultipartUpload"}
+    assert "${local.raw_arn}/*" not in escrita[0]["resources"]
+    assert not [r for r in escrita[0]["resources"] if "_artefatos" in r]
+
+    dia = date(2026, 11, 7)
+    chaves = [chave_tabela(tabela, dia) for tabela in TABELAS]
+    chaves += [chave_ptax(moeda, dia, dia, dia) for moeda in MOEDAS]
+    prefixos = {chave.split("/", 1)[0] for chave in chaves}
+    assert set(escrita[0]["resources"]) == {f"${{local.raw_arn}}/{p}/*" for p in prefixos}
 
 
 def test_roles_existentes_nao_ganham_acoes():
