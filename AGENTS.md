@@ -22,6 +22,26 @@ Quem implementa não revisa o próprio trabalho. Os papéis de revisão estão e
 4. Se houver achado bloqueante, o implementador corrige e a revisão roda de novo. Depois de duas rodadas sem acordo, o arquiteto decide.
 5. O arquiteto confere os critérios de aceitação e faz o merge em `main`.
 
+## Mensagens de commit
+
+Use Conventional Commits, com a descrição em português, no imperativo e sem ponto final:
+
+```text
+tipo(escopo): descrição curta
+```
+
+- **Tipos:** `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore` e `revert`.
+- **Escopos:** `ingestao`, `silver`, `spark`, `dbt`, `superset`, `redshift`, `infra`, `local`, `ci`, `tarefa` e `adr`. O escopo é obrigatório.
+- **Mudança incompatível:** `!` depois do escopo, mais um rodapé `BREAKING CHANGE:` explicando o que quebra.
+- **Corpo:** opcional, separado por uma linha em branco. Explica o porquê, não o quê.
+- **Primeira linha:** no máximo 72 caracteres.
+- **Exemplos:**
+  - `feat(ingestao): adiciona a Lambda de ingestão na raw`
+  - `fix(superset): impede que o teste herde variáveis de arquivos de ambiente`
+  - `docs(tarefa): adiciona a tarefa 0015`
+
+Os commits anteriores a esta regra ficam como estão, porque as tarefas e os relatórios de revisão citam os hashes.
+
 ## Modelo de tarefa
 
 ```markdown
