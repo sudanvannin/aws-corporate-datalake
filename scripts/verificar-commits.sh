@@ -27,12 +27,44 @@ uso() {
   exit 2
 }
 
+# Deixa em $rodape o último parágrafo da mensagem, se ele vier depois de uma linha em branco.
+# O título e o que estiver colado nele nunca são rodapé.
+rodape=""
+achar_rodape() {
+  local linha paragrafo="" paragrafos=0
+  rodape=""
+  while IFS= read -r linha; do
+    if [ -z "${linha//[[:space:]]/}" ]; then
+      if [ -n "$paragrafo" ]; then
+        paragrafos=$((paragrafos + 1))
+        rodape="$paragrafo"
+        paragrafo=""
+      fi
+      continue
+    fi
+    paragrafo+="$linha"$'\n'
+  done <<<"$1"
+  if [ -n "$paragrafo" ]; then
+    paragrafos=$((paragrafos + 1))
+    rodape="$paragrafo"
+  fi
+  if [ "$paragrafos" -lt 2 ]; then
+    rodape=""
+  fi
+}
+
 # Deixa o motivo da recusa em $motivo e retorna 1 se a mensagem não segue a regra.
 motivo=""
 validar() {
-  local mensagem="$1" linha tamanho descricao
+  local mensagem="$1" linha tamanho descricao incompativel
   linha="${mensagem%%$'\n'*}"
   motivo=""
+
+  # Vale também para as mensagens que o Git gera: o autor é o dono do repositório.
+  if grep -Eiq '^[[:space:]]*co-authored-by:' <<<"$mensagem"; then
+    motivo="a mensagem tem Co-Authored-By, e o AGENTS.md proíbe coautoria de agente ou modelo"
+    return 1
+  fi
 
   # Mensagens que o próprio Git gera, para não travar merge, revert e rebase --autosquash.
   case "$linha" in
@@ -51,6 +83,7 @@ validar() {
     motivo="o formato é tipo(escopo): descrição, com tipo em $TIPOS e escopo em $ESCOPOS"
     return 1
   fi
+  incompativel="${BASH_REMATCH[3]}"
   descricao="${BASH_REMATCH[4]}"
 
   # Letras listadas uma a uma: um intervalo A-Z depende do locale, e o acento é comparado como
@@ -70,9 +103,12 @@ validar() {
       ;;
   esac
 
-  if [ -n "${BASH_REMATCH[3]}" ] && ! grep -Eq '^BREAKING CHANGE: [^[:space:]]' <<<"$mensagem"; then
-    motivo="uma mudança incompatível (!) precisa do rodapé BREAKING CHANGE: com a explicação"
-    return 1
+  if [ -n "$incompativel" ]; then
+    achar_rodape "$mensagem"
+    if ! grep -Eq '^BREAKING CHANGE: [^[:space:]]' <<<"$rodape"; then
+      motivo="uma mudança incompatível (!) precisa do rodapé BREAKING CHANGE: no último parágrafo, depois de uma linha em branco"
+      return 1
+    fi
   fi
   return 0
 }

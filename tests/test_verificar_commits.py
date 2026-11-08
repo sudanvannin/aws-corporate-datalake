@@ -150,6 +150,8 @@ VALIDAS = [
     "docs(adr): " + "ç" * (72 - len("docs(adr): ")),
     "feat(redshift)!: troca o schema da carga\n\nBREAKING CHANGE: a carga antiga não roda mais.",
     "refactor(spark): usa `col` em vez de strings",
+    "feat(infra)!: troca o schema\n\nCorpo com o porquê.\n\nRefs: 0015\nBREAKING CHANGE: migre antes.",
+    "docs(local): cita a regra de autoria\n\nO corpo pode dizer que Co-Authored-By: é proibido.",
 ]
 
 INVALIDAS = {
@@ -167,6 +169,18 @@ INVALIDAS = {
     "descrição vazia": "feat(ingestao): ",
     "! sem rodapé": "feat(redshift)!: troca o schema da carga",
     "! com rodapé vazio": "feat(redshift)!: troca o schema\n\nBREAKING CHANGE: ",
+    "BREAKING CHANGE colado no título": "feat(infra)!: troca o schema\nBREAKING CHANGE: migre antes",
+    "BREAKING CHANGE fora do último parágrafo": (
+        "feat(infra)!: troca o schema\n\nBREAKING CHANGE: migre antes\n\nOutro parágrafo depois."
+    ),
+    "BREAKING CHANGE indentado": "feat(infra)!: troca o schema\n\n  BREAKING CHANGE: migre antes",
+    "Co-Authored-By": f"{VALIDA}\n\nCo-Authored-By: Teste <teste@example.invalid>",
+    "co-authored-by minúsculo": f"{VALIDA}\n\nco-authored-by: Teste <teste@example.invalid>",
+    "Co-authored-by entre outros rodapés": (
+        f"{VALIDA}\n\nCorpo.\n\nRefs: 0015\nCo-authored-by: Modelo <modelo@example.invalid>"
+    ),
+    "Co-Authored-By em merge": "Merge branch 'lateral'\n\nCo-Authored-By: Teste <teste@example.invalid>",
+    "Co-Authored-By em fixup": f"fixup! {VALIDA}\n\nCo-Authored-By: Teste <teste@example.invalid>",
     "mensagem antiga": "Atualiza o roteiro da primeira execução",
 }
 
@@ -450,6 +464,31 @@ def test_mensagem_de_arquivo_inexistente_termina_com_2(repo):
     feito = repo.verificar("--mensagem", str(repo.pasta.parent / "nao-existe"))
 
     assert feito.returncode == 2
+
+
+@pytest.mark.parametrize("mensagem", VALIDAS)
+def test_modo_mensagem_aceita_as_validas(repo, mensagem):
+    feito = repo.verificar("--mensagem", str(_mensagem(repo, mensagem + "\n")))
+
+    assert feito.returncode == 0, feito.stderr
+
+
+@pytest.mark.parametrize("caso", list(INVALIDAS))
+def test_modo_mensagem_recusa_as_invalidas(repo, caso):
+    feito = repo.verificar("--mensagem", str(_mensagem(repo, INVALIDAS[caso] + "\n")))
+
+    assert feito.returncode == 1, feito.stdout
+    assert "COMMITS_OK" not in feito.stdout
+    assert "Motivo:" in feito.stderr
+
+
+def test_co_authored_by_tem_motivo_proprio(repo):
+    texto = INVALIDAS["Co-Authored-By"] + "\n# comentário do Git\n"
+
+    feito = repo.verificar("--mensagem", str(_mensagem(repo, texto)))
+
+    assert feito.returncode == 1
+    assert "Co-Authored-By" in feito.stderr
 
 
 @pytest.mark.parametrize("mensagem", DO_GIT)
