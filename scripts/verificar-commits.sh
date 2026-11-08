@@ -3,6 +3,7 @@
 # Uso:
 #   scripts/verificar-commits.sh <base>..<head>        confere os commits do intervalo
 #   scripts/verificar-commits.sh --mensagem <arquivo>  confere uma mensagem, para o hook commit-msg
+#   scripts/verificar-commits.sh --corte               imprime o hash de corte, para o CI
 # Código de saída: 0 tudo válido; 1 há mensagem fora do padrão; 2 não foi possível verificar.
 set -euo pipefail
 
@@ -13,7 +14,7 @@ trap 'echo "ERRO: falha inesperada na linha $LINENO. Os commits NÃO foram verif
 # Primeiro commit que segue a regra: "docs(tarefa): define Conventional Commits para os agentes".
 # Os anteriores ficam como estão, porque tarefas e revisões citam os hashes: os ancestrais dele
 # nunca são cobrados, mesmo se o intervalo pedido os incluir.
-CORTE="ee217b4dce54f97a9708588ef011f907a9cf751b"
+CORTE="ccb619a4a92a88ea05f1b7ffd5303132e0c8de99"
 
 # A regra da primeira linha fica só aqui. O hook .githooks/commit-msg chama este script.
 TIPOS="feat|fix|docs|test|refactor|perf|build|ci|chore|revert"
@@ -22,7 +23,7 @@ PRIMEIRA_LINHA="^($TIPOS)\(($ESCOPOS)\)(!?): (.+)$"
 MAXIMO=72
 
 uso() {
-  echo "Uso: $0 <base>..<head> | --mensagem <arquivo>" >&2
+  echo "Uso: $0 <base>..<head> | --mensagem <arquivo> | --corte" >&2
   exit 2
 }
 
@@ -172,6 +173,12 @@ case "${1:-}" in
       uso
     fi
     conferir_mensagem "$2"
+    ;;
+  --corte)
+    if [ "$#" -ne 1 ]; then
+      uso
+    fi
+    echo "$CORTE"
     ;;
   "" | -*)
     uso

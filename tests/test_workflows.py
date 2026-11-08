@@ -193,8 +193,17 @@ def test_job_de_commits_no_push_confere_before_ate_after():
     }
     comandos = passo["run"]
     assert '[[ "$ANTES" =~ ^0+$ ]]' in comandos
-    assert "ANTES=ee217b4\n" in comandos
+    assert 'ANTES="$(scripts/verificar-commits.sh --corte)"\n' in comandos
     assert comandos.rstrip().endswith('scripts/verificar-commits.sh "$ANTES..$DEPOIS"')
+
+
+def test_hash_de_corte_fica_so_no_script():
+    script = (RAIZ / "scripts" / "verificar-commits.sh").read_text(encoding="utf-8")
+    [corte] = re.findall(r'^CORTE="([0-9a-f]{40})"$', script, re.MULTILINE)
+    texto = _texto("ci.yml")
+    assert corte[:7] not in texto
+    # Nenhum hash, curto ou longo, fora dos SHAs das actions, que vêm depois de @.
+    assert not re.findall(r"(?<![@0-9a-f])[0-9a-f]{7,40}(?![0-9a-f])", texto)
 
 
 def test_job_de_commits_so_tem_os_passos_do_contrato():

@@ -19,7 +19,7 @@ import yaml
 RAIZ = Path(__file__).parent.parent
 SCRIPT = RAIZ / "scripts" / "verificar-commits.sh"
 HOOK = RAIZ / ".githooks" / "commit-msg"
-CORTE_REAL = "ee217b4dce54f97a9708588ef011f907a9cf751b"
+CORTE_REAL = "ccb619a4a92a88ea05f1b7ffd5303132e0c8de99"
 LINHA_DO_CORTE = f'CORTE="{CORTE_REAL}"\n'
 
 VALIDA = "feat(ingestao): adiciona a Lambda de ingestão na raw"
@@ -371,6 +371,20 @@ def test_ref_inexistente_termina_com_2(repo):
     assert "COMMITS_OK" not in feito.stdout
 
 
+def test_corte_imprime_o_hash_da_constante(repo):
+    feito = repo.verificar("--corte")
+
+    assert feito.returncode == 0, feito.stderr
+    assert feito.stdout == CORTE_REAL + "\n"
+
+
+def test_corte_com_argumento_a_mais_termina_com_2(repo):
+    feito = repo.verificar("--corte", "HEAD")
+
+    assert feito.returncode == 2
+    assert CORTE_REAL not in feito.stdout
+
+
 # Modo --mensagem
 
 
@@ -482,12 +496,14 @@ def test_hook_aceita_mensagem_no_padrao(repo_com_hook):
 
 
 def _rodar_passo_do_push(repo: Repo, antes: str, depois: str) -> str:
-    """Roda o run do passo com um script falso que só ecoa o intervalo recebido."""
+    """Roda o run do passo com um script falso que ecoa o intervalo e um corte falso."""
     workflow = yaml.safe_load((RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     [passo] = [p for p in workflow["jobs"]["commits"]["steps"] if p.get("name") == "Confere os commits do push"]
     (repo.pasta / "scripts").mkdir(exist_ok=True)
     (repo.pasta / "scripts" / "verificar-commits.sh").write_bytes(
-        b'#!/usr/bin/env bash\necho "INTERVALO=$1"\n'
+        b'#!/usr/bin/env bash\n'
+        b'if [ "$1" = --corte ]; then echo CORTE_FALSO; exit 0; fi\n'
+        b'echo "INTERVALO=$1"\n'
     )
     feito = subprocess.run(
         # Com as opções que o GitHub usa num run com bash: -e e -o pipefail.
@@ -513,13 +529,13 @@ def test_push_confere_before_ate_after(repo):
 def test_push_de_branch_novo_confere_desde_o_corte(repo):
     depois = repo.commit(VALIDA)
 
-    assert _rodar_passo_do_push(repo, "0" * 40, depois) == f"INTERVALO=ee217b4..{depois}"
+    assert _rodar_passo_do_push(repo, "0" * 40, depois) == f"INTERVALO=CORTE_FALSO..{depois}"
 
 
 def test_push_com_before_fora_do_clone_confere_desde_o_corte(repo):
     depois = repo.commit(VALIDA)
 
-    assert _rodar_passo_do_push(repo, "1" * 40, depois) == f"INTERVALO=ee217b4..{depois}"
+    assert _rodar_passo_do_push(repo, "1" * 40, depois) == f"INTERVALO=CORTE_FALSO..{depois}"
 
 
 # Os arquivos

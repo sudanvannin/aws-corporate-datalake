@@ -66,9 +66,9 @@ jobs:
           DEPOIS: ${{ github.event.after }}
         run: |
           # Branch novo chega com before só de zeros. Um force push pode deixar before fora do
-          # clone. Nos dois casos, confere desde o primeiro commit da regra.
+          # clone. Nos dois casos, confere desde o primeiro commit da regra, que fica só no script.
           if [[ "$ANTES" =~ ^0+$ ]] || ! git cat-file -e "$ANTES^{commit}" 2>/dev/null; then
-            ANTES=ee217b4
+            ANTES="$(scripts/verificar-commits.sh --corte)"
           fi
           scripts/verificar-commits.sh "$ANTES..$DEPOIS"
 

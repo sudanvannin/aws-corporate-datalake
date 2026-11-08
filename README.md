@@ -120,7 +120,7 @@ O template de `local/sam/` existe só para execução local. Não faça deploy d
 
 ## Commits
 
-As mensagens seguem Conventional Commits, com tipo e escopo de uma lista fechada e a descrição em português, no imperativo, começando com minúscula e sem ponto final. A primeira linha tem no máximo 72 caracteres, por exemplo `feat(ingestao): adiciona a Lambda de ingestão na raw`. A regra completa está em [Mensagens de commit, no `AGENTS.md`](AGENTS.md#mensagens-de-commit). Os commits anteriores a `ee217b4` ficam como estão.
+As mensagens seguem Conventional Commits, com tipo e escopo de uma lista fechada e a descrição em português, no imperativo, começando com minúscula e sem ponto final. A primeira linha tem no máximo 72 caracteres, por exemplo `feat(ingestao): adiciona a Lambda de ingestão na raw`. A regra completa está em [Mensagens de commit, no `AGENTS.md`](AGENTS.md#mensagens-de-commit). Os commits anteriores a `ccb619a` ficam como estão.
 
 O job `commits` do CI confere cada push e pull request. Para conferir localmente, antes de abrir o pull request:
 
