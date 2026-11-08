@@ -41,6 +41,37 @@ jobs:
       - name: Valida
         run: terraform -chdir=infra/terraform validate
 
+  # Confere as mensagens contra a seção Mensagens de commit do AGENTS.md. O script nunca cobra
+  # os commits anteriores à regra.
+  commits:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # As refs chegam por env: dentro de run, uma expressão seria colada no shell.
+      - name: Confere os commits do pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: scripts/verificar-commits.sh "origin/$BASE_REF..HEAD"
+      - name: Confere os commits do push
+        if: github.event_name == 'push'
+        env:
+          ANTES: ${{ github.event.before }}
+          DEPOIS: ${{ github.event.after }}
+        run: |
+          # Branch novo chega com before só de zeros. Um force push pode deixar before fora do
+          # clone. Nos dois casos, confere desde o primeiro commit da regra.
+          if [[ "$ANTES" =~ ^0+$ ]] || ! git cat-file -e "$ANTES^{commit}" 2>/dev/null; then
+            ANTES=ee217b4
+          fi
+          scripts/verificar-commits.sh "$ANTES..$DEPOIS"
+
   # O teste do Spark fica de fora, porque a imagem do Glue tem 12 GB.
   dbt:
     runs-on: ubuntu-24.04

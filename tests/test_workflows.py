@@ -100,7 +100,10 @@ def test_ci_roda_em_push_e_pull_request():
 
 def test_ci_so_le_o_conteudo():
     assert CI["permissions"] == {"contents": "read"}
-    assert not [job for job in CI["jobs"].values() if "permissions" in job]
+    # Um job só pode repetir a permissão do workflow, nunca ampliá-la.
+    assert not [
+        job for job in CI["jobs"].values() if job.get("permissions", {"contents": "read"}) != {"contents": "read"}
+    ]
     assert "id-token" not in _texto("ci.yml")
 
 
@@ -140,6 +143,64 @@ def test_job_do_dbt():
     assert ".venv/bin/python -m pip install -r requirements-dev.txt" in comandos
     assert ".venv-dbt/bin/python -m pip install -r requirements-dbt.txt" in comandos
     assert job["steps"][-1]["run"] == "scripts/testar-dbt-local.sh"
+
+
+COMMITS = CI["jobs"]["commits"]
+
+
+def _passo_chamado(nome: str) -> dict[str, Any]:
+    encontrados = [p for p in COMMITS["steps"] if p.get("name") == nome]
+    assert len(encontrados) == 1, nome
+    return encontrados[0]
+
+
+def test_job_de_commits_so_le_o_conteudo():
+    assert COMMITS["permissions"] == {"contents": "read"}
+
+
+def test_job_de_commits_busca_o_historico_todo():
+    checkout = _passo_que_usa(COMMITS["steps"], "actions/checkout")
+    assert checkout["with"] == {"fetch-depth": 0, "persist-credentials": False}
+
+
+def test_job_de_commits_fixa_as_actions_por_sha():
+    usos = [passo["uses"] for passo in COMMITS["steps"] if "uses" in passo]
+    assert usos
+    assert not [uso for uso in usos if not USES_FIXADO.match(uso)]
+
+
+def test_job_de_commits_sem_segredo_e_sem_aws():
+    texto = yaml.safe_dump(COMMITS, allow_unicode=True)
+    assert "secrets." not in texto
+    assert "secrets[" not in texto
+    assert "aws" not in texto.lower()
+    assert "id-token" not in texto
+
+
+def test_job_de_commits_no_pull_request_confere_a_base_ate_o_head():
+    passo = _passo_chamado("Confere os commits do pull request")
+    assert passo["if"] == "github.event_name == 'pull_request'"
+    assert passo["env"] == {"BASE_REF": "${{ github.base_ref }}"}
+    assert passo["run"] == 'scripts/verificar-commits.sh "origin/$BASE_REF..HEAD"'
+
+
+def test_job_de_commits_no_push_confere_before_ate_after():
+    passo = _passo_chamado("Confere os commits do push")
+    assert passo["if"] == "github.event_name == 'push'"
+    assert passo["env"] == {
+        "ANTES": "${{ github.event.before }}",
+        "DEPOIS": "${{ github.event.after }}",
+    }
+    comandos = passo["run"]
+    assert '[[ "$ANTES" =~ ^0+$ ]]' in comandos
+    assert "ANTES=ee217b4\n" in comandos
+    assert comandos.rstrip().endswith('scripts/verificar-commits.sh "$ANTES..$DEPOIS"')
+
+
+def test_job_de_commits_so_tem_os_passos_do_contrato():
+    assert len(COMMITS["steps"]) == 3
+    assert not [passo for passo in COMMITS["steps"] if "continue-on-error" in passo]
+    assert "continue-on-error" not in COMMITS
 
 
 def test_teste_do_spark_fica_de_fora():
