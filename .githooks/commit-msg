@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Hook opcional: confere a mensagem antes de o commit ser criado.
+# Ative com: git config core.hooksPath .githooks
+# A regra fica em scripts/verificar-commits.sh, para o hook e o CI cobrarem a mesma coisa.
+set -euo pipefail
+
+raiz="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+exec "$raiz/scripts/verificar-commits.sh" --mensagem "$1"
