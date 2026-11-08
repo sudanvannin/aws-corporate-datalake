@@ -21,3 +21,12 @@
 {% macro duckdb__dia_semana_iso(coluna) %}isodow({{ coluna }}){% endmacro %}
 
 {% macro athena__dia_semana_iso(coluna) %}day_of_week({{ coluna }}){% endmacro %}
+
+{# Verdadeiro se o texto inteiro casar com o padrão, que já traz ^ e $. #}
+{% macro casa_padrao(texto, padrao) %}
+  {{ return(adapter.dispatch('casa_padrao')(texto, padrao)) }}
+{% endmacro %}
+
+{% macro duckdb__casa_padrao(texto, padrao) %}regexp_matches({{ texto }}, '{{ padrao }}'){% endmacro %}
+
+{% macro athena__casa_padrao(texto, padrao) %}regexp_like({{ texto }}, '{{ padrao }}'){% endmacro %}
