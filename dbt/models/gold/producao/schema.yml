@@ -3,13 +3,13 @@ version: 2
 models:
   - name: fct_ordem_producao
     description: >-
-      Uma linha por ordem de produção. dias_de_atraso é data_fim menos data_prevista, negativo se a ordem terminou antes, e nulo sem data_fim.
+      Uma linha por ordem de produção. dias_atraso é data_fim menos data_prevista, negativo se a ordem terminou antes, e nulo sem data_fim.
     data_tests:
       - contagem_esperada:
           arguments:
             esperado: 72591
     columns:
-      - name: work_order_id
+      - name: ordem_producao_id
         data_tests:
           - unique
           - not_null
@@ -33,25 +33,25 @@ models:
               arguments:
                 to: ref('dim_data')
                 field: data
-      - name: product_id
+      - name: produto_id
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_produto')
-                field: product_id
-      - name: scrap_reason_id
+                field: produto_id
+      - name: motivo_refugo_id
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_motivo_refugo')
-                field: scrap_reason_id
+                field: motivo_refugo_id
 
   - name: dim_motivo_refugo
     description: >-
       Motivo de refugo.
     columns:
-      - name: scrap_reason_id
+      - name: motivo_refugo_id
         data_tests:
           - unique
           - not_null

@@ -25,5 +25,5 @@ left join {{ ref('fct_cambio_diario') }} as gold
   on gold.moeda = esperado.moeda and gold.data = esperado.data
 where
   gold.moeda is null
-  or not gold.dia_util
+  or not gold.eh_dia_util
   or gold.cotacao_venda <> esperado.cotacao_venda

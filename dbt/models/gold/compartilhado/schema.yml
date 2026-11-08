@@ -12,7 +12,7 @@ models:
       - name: dia_semana_iso
         data_tests:
           - not_null
-      - name: fim_de_semana
+      - name: eh_fim_de_semana
         data_tests:
           - not_null
 
@@ -20,13 +20,13 @@ models:
     description: >-
       Produto com subcategoria e categoria. Sem classificação, as duas viram Sem categoria.
     columns:
-      - name: product_id
+      - name: produto_id
         data_tests:
           - unique
           - not_null
-      - name: subcategoria
+      - name: nome_subcategoria
         data_tests:
           - not_null
-      - name: categoria
+      - name: nome_categoria
         data_tests:
           - not_null

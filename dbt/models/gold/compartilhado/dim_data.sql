@@ -11,5 +11,5 @@ select
   cast(extract(day from data) as integer) as dia,
   substr(cast(data as varchar), 1, 7) as ano_mes,
   cast({{ dia_semana_iso('data') }} as integer) as dia_semana_iso,
-  {{ dia_semana_iso('data') }} >= 6 as fim_de_semana
+  {{ dia_semana_iso('data') }} >= 6 as eh_fim_de_semana
 from datas

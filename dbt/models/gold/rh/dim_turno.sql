@@ -1,6 +1,6 @@
 select
-  shift_id,
-  name as turno,
-  start_time,
-  end_time
+  shift_id as turno_id,
+  name as nome,
+  start_time as hora_inicio,
+  end_time as hora_fim
 from {{ source('silver', 'adventureworks_shift') }}

@@ -5,7 +5,7 @@ models:
     description: >-
       Funcionário, com cargo, contratação, situação e departamento atual. Só usa colunas da silver, que já exclui as sensíveis.
     columns:
-      - name: employee_id
+      - name: funcionario_id
         data_tests:
           - unique
           - not_null
@@ -15,48 +15,48 @@ models:
           - accepted_values:
               arguments:
                 values: [ativo, inativo]
-      - name: department_id
+      - name: departamento_id
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_departamento')
-                field: department_id
+                field: departamento_id
 
   - name: dim_departamento
     description: >-
       Departamento.
     columns:
-      - name: department_id
+      - name: departamento_id
         data_tests:
           - unique
           - not_null
 
   - name: dim_turno
     description: >-
-      Turno de trabalho.
+      Turno de trabalho. hora_inicio e hora_fim são texto, como vieram da origem.
     columns:
-      - name: shift_id
+      - name: turno_id
         data_tests:
           - unique
           - not_null
 
   - name: fct_salario
     description: >-
-      Histórico de salário, com a data de cada mudança.
+      Histórico de salário, com a data de cada mudança. valor_hora_usd é o valor por hora, e frequencia_pagamento é 1 para mensal e 2 para quinzenal.
     data_tests:
       - unico_combinado:
           arguments:
-            colunas: [employee_id, rate_change_date]
+            colunas: [funcionario_id, data_alteracao]
     columns:
-      - name: employee_id
+      - name: funcionario_id
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_funcionario')
-                field: employee_id
-      - name: rate_change_date
+                field: funcionario_id
+      - name: data_alteracao
         data_tests:
           - not_null
           - relationships:
@@ -66,41 +66,41 @@ models:
 
   - name: fct_lotacao
     description: >-
-      Histórico de lotação. end_date é nulo na lotação atual.
+      Histórico de lotação. data_fim é nulo na lotação atual.
     data_tests:
       - unico_combinado:
           arguments:
-            colunas: [employee_id, department_id, shift_id, start_date]
+            colunas: [funcionario_id, departamento_id, turno_id, data_inicio]
     columns:
-      - name: employee_id
+      - name: funcionario_id
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_funcionario')
-                field: employee_id
-      - name: department_id
+                field: funcionario_id
+      - name: departamento_id
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_departamento')
-                field: department_id
-      - name: shift_id
+                field: departamento_id
+      - name: turno_id
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_turno')
-                field: shift_id
-      - name: start_date
+                field: turno_id
+      - name: data_inicio
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_data')
                 field: data
-      - name: end_date
+      - name: data_fim
         data_tests:
           - relationships:
               arguments:

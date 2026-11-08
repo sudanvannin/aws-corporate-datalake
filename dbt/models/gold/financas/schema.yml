@@ -3,7 +3,7 @@ version: 2
 models:
   - name: fct_cambio_diario
     description: >-
-      Último boletim Fechamento por moeda e dia. Do primeiro ao último dia com cotação, um dia sem boletim repete o valor anterior, com dia_util falso.
+      Último boletim Fechamento por moeda e dia. Do primeiro ao último dia com cotação, um dia sem boletim repete o valor anterior, com eh_dia_util falso.
     data_tests:
       - unico_combinado:
           arguments:
@@ -15,7 +15,7 @@ models:
           - relationships:
               arguments:
                 to: ref('dim_moeda')
-                field: currency_code
+                field: moeda
       - name: data
         data_tests:
           - not_null
@@ -38,7 +38,7 @@ models:
       - name: data_cotacao_origem
         data_tests:
           - not_null
-      - name: dia_util
+      - name: eh_dia_util
         data_tests:
           - not_null
 
@@ -46,46 +46,46 @@ models:
     description: >-
       Taxas de CurrencyRate, como vieram do AdventureWorks.
     columns:
-      - name: currency_rate_id
+      - name: taxa_cambio_id
         data_tests:
           - unique
           - not_null
-      - name: currency_rate_date
+      - name: data_cambio
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_data')
                 field: data
-      - name: from_currency_code
+      - name: moeda_origem
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_moeda')
-                field: currency_code
-      - name: to_currency_code
+                field: moeda
+      - name: moeda_destino
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_moeda')
-                field: currency_code
+                field: moeda
 
   - name: dim_moeda
     description: >-
       Moedas de Currency.
     columns:
-      - name: currency_code
+      - name: moeda
         data_tests:
           - unique
           - not_null
 
   - name: dim_aliquota
     description: >-
-      Alíquotas de SalesTaxRate.
+      Alíquotas de SalesTaxRate. percentual_imposto vai de 0 a 100, como na origem.
     columns:
-      - name: sales_tax_rate_id
+      - name: aliquota_id
         data_tests:
           - unique
           - not_null

@@ -55,7 +55,7 @@ select
   fechamentos.paridade_compra,
   fechamentos.paridade_venda,
   com_origem.data_cotacao_origem,
-  com_origem.data = com_origem.data_cotacao_origem as dia_util
+  com_origem.data = com_origem.data_cotacao_origem as eh_dia_util
 from com_origem
 inner join fechamentos
   on

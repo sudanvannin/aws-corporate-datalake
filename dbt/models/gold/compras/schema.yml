@@ -3,19 +3,19 @@ version: 2
 models:
   - name: fct_compras
     description: >-
-      Uma linha por item de pedido de compra. Premissa: os valores do AdventureWorks estão em USD, e line_total_brl usa a cotacao_venda de USD na data do pedido, repetindo o último Fechamento em dias sem boletim.
+      Uma linha por item de pedido de compra. Premissa: os valores do AdventureWorks estão em USD, e valor_total_brl usa a cotacao_venda de USD na data do pedido, repetindo o último Fechamento em dias sem boletim.
     data_tests:
       - unico_combinado:
           arguments:
-            colunas: [purchase_order_id, purchase_order_detail_id]
+            colunas: [ordem_compra_id, item_ordem_compra_id]
       - contagem_esperada:
           arguments:
             esperado: 8845
     columns:
-      - name: purchase_order_id
+      - name: ordem_compra_id
         data_tests:
           - not_null
-      - name: purchase_order_detail_id
+      - name: item_ordem_compra_id
         data_tests:
           - not_null
       - name: data_pedido
@@ -25,41 +25,41 @@ models:
               arguments:
                 to: ref('dim_data')
                 field: data
-      - name: vendor_id
+      - name: fornecedor_id
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_fornecedor')
-                field: vendor_id
-      - name: ship_method_id
+                field: fornecedor_id
+      - name: metodo_envio_id
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_metodo_envio')
-                field: ship_method_id
-      - name: employee_id
+                field: metodo_envio_id
+      - name: funcionario_id
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_funcionario')
-                field: employee_id
-      - name: product_id
+                field: funcionario_id
+      - name: produto_id
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_produto')
-                field: product_id
-      - name: line_total
+                field: produto_id
+      - name: valor_total_usd
         data_tests:
           - not_null
       - name: cambio_usd_brl
         data_tests:
           - not_null
-      - name: line_total_brl
+      - name: valor_total_brl
         data_tests:
           - not_null
 
@@ -67,16 +67,16 @@ models:
     description: >-
       Fornecedor.
     columns:
-      - name: vendor_id
+      - name: fornecedor_id
         data_tests:
           - unique
           - not_null
 
   - name: dim_metodo_envio
     description: >-
-      Método de envio.
+      Método de envio. valor_por_libra_usd é o custo por libra de peso enviado.
     columns:
-      - name: ship_method_id
+      - name: metodo_envio_id
         data_tests:
           - unique
           - not_null

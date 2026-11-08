@@ -3,7 +3,7 @@ with comparado as (
   select
     moeda,
     data,
-    dia_util,
+    eh_dia_util,
     data_cotacao_origem,
     cotacao_venda,
     cotacao_compra,
@@ -16,9 +16,9 @@ with comparado as (
 select moeda, data
 from comparado
 where
-  (dia_util and data_cotacao_origem <> data)
+  (eh_dia_util and data_cotacao_origem <> data)
   or (
-    not dia_util
+    not eh_dia_util
     and (
       data_cotacao_origem >= data
       or data_cotacao_origem <> origem_anterior

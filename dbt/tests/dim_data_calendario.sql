@@ -11,11 +11,11 @@ union all
 select 'dia da semana' as problema
 from {{ ref('dim_data') }}
 where
-  (data = date '2006-01-01' and (dia_semana_iso <> 7 or not fim_de_semana))
-  or (data = date '2022-01-01' and (dia_semana_iso <> 6 or not fim_de_semana))
-  or (data = date '2022-01-02' and (dia_semana_iso <> 7 or not fim_de_semana))
-  or (data = date '2022-01-03' and (dia_semana_iso <> 1 or fim_de_semana))
-  or fim_de_semana <> (dia_semana_iso >= 6)
+  (data = date '2006-01-01' and (dia_semana_iso <> 7 or not eh_fim_de_semana))
+  or (data = date '2022-01-01' and (dia_semana_iso <> 6 or not eh_fim_de_semana))
+  or (data = date '2022-01-02' and (dia_semana_iso <> 7 or not eh_fim_de_semana))
+  or (data = date '2022-01-03' and (dia_semana_iso <> 1 or eh_fim_de_semana))
+  or eh_fim_de_semana <> (dia_semana_iso >= 6)
 
 union all
 
