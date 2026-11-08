@@ -34,7 +34,7 @@ Também passam:
 - um merge com `Merge ` no começo.
 
 ### Corte
-O commit `ee217b4` (`docs(tarefa): define Conventional Commits para os agentes`) é o primeiro que segue a regra. O script nunca cobra um commit que seja ancestral dele, mesmo se o intervalo pedido o incluir. O hash fica em uma constante, com um comentário.
+O commit `ccb619a` (`docs(tarefa): define Conventional Commits para os agentes`) é o primeiro que segue a regra. O script nunca cobra um commit que seja ancestral dele, mesmo se o intervalo pedido o incluir. O hash fica em uma constante, com um comentário.
 
 ### `scripts/verificar-commits.sh`
 - `set -euo pipefail`, executável de qualquer diretório do repositório.
@@ -51,7 +51,7 @@ O commit `ee217b4` (`docs(tarefa): define Conventional Commits para os agentes`)
 Job `commits`, no `ci.yml` existente:
 - `permissions: contents: read`, `fetch-depth: 0` no checkout, sem segredo e sem acesso à AWS.
 - Em `pull_request`, confere `origin/<base>..HEAD`.
-- Em `push`, confere `<before>..<after>`. Quando `before` for só zeros, como em branch novo, confere `ee217b4..<after>`.
+- Em `push`, confere `<before>..<after>`. Quando `before` for só zeros, como em branch novo, confere `ccb619a..<after>`.
 - Actions fixadas por SHA, como as outras.
 
 ### README
@@ -65,7 +65,7 @@ Uma seção "Commits", com a regra resumida, o link para o `AGENTS.md`, o script
    - o intervalo vazio;
    - o modo `--mensagem`, com comentários do Git.
 2. `tests/test_workflows.py` confere o job novo: `contents: read`, `fetch-depth: 0`, actions por SHA e nenhum `secrets.`.
-3. `scripts/verificar-commits.sh ee217b4..HEAD` no próprio branch termina com `COMMITS_OK`.
+3. `scripts/verificar-commits.sh ccb619a..HEAD` no próprio branch termina com `COMMITS_OK`.
 4. `bash -n` passa nos dois scripts, e `git ls-files --eol -s` mostra LF e `100755`.
 5. `git diff --name-only main...HEAD` lista só arquivos do escopo, mais a tarefa e o `AGENTS.md`, nos commits do arquiteto. `git status --short` termina vazio.
 6. Todos os commits do branch seguem a regra, inclusive os seus.
