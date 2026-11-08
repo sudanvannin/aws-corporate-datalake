@@ -500,11 +500,14 @@ def _rodar_passo_do_push(repo: Repo, antes: str, depois: str) -> str:
     workflow = yaml.safe_load((RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     [passo] = [p for p in workflow["jobs"]["commits"]["steps"] if p.get("name") == "Confere os commits do push"]
     (repo.pasta / "scripts").mkdir(exist_ok=True)
-    (repo.pasta / "scripts" / "verificar-commits.sh").write_bytes(
+    falso = repo.pasta / "scripts" / "verificar-commits.sh"
+    falso.write_bytes(
         b'#!/usr/bin/env bash\n'
         b'if [ "$1" = --corte ]; then echo CORTE_FALSO; exit 0; fi\n'
         b'echo "INTERVALO=$1"\n'
     )
+    # O passo chama o script direto: sem o bit, o Linux recusa com Permission denied.
+    falso.chmod(0o755)
     feito = subprocess.run(
         # Com as opções que o GitHub usa num run com bash: -e e -o pipefail.
         [_bash(), "--noprofile", "--norc", "-eo", "pipefail", "-c", passo["run"]],
