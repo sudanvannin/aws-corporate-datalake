@@ -17,7 +17,7 @@ uuid: 53000000-0009-4000-a000-000000000004
 database_uuid: 53000000-0009-4000-a000-000000000001
 version: 1.0.0
 columns:
-  - column_name: product_id
+  - column_name: produto_id
     type: INTEGER
     is_dttm: false
     groupby: true
@@ -27,7 +27,7 @@ columns:
     description: null
     python_date_format: null
     extra: {}
-  - column_name: produto
+  - column_name: nome
     type: VARCHAR
     is_dttm: false
     groupby: true
@@ -37,7 +37,7 @@ columns:
     description: null
     python_date_format: null
     extra: {}
-  - column_name: product_number
+  - column_name: codigo
     type: VARCHAR
     is_dttm: false
     groupby: true
@@ -57,7 +57,7 @@ columns:
     description: null
     python_date_format: null
     extra: {}
-  - column_name: standard_cost
+  - column_name: custo_padrao_usd
     type: DECIMAL(19,4)
     is_dttm: false
     groupby: true
@@ -67,7 +67,7 @@ columns:
     description: null
     python_date_format: null
     extra: {}
-  - column_name: list_price
+  - column_name: preco_lista_usd
     type: DECIMAL(19,4)
     is_dttm: false
     groupby: true
@@ -77,7 +77,7 @@ columns:
     description: null
     python_date_format: null
     extra: {}
-  - column_name: make_flag
+  - column_name: eh_fabricado
     type: BOOLEAN
     is_dttm: false
     groupby: true
@@ -87,7 +87,7 @@ columns:
     description: null
     python_date_format: null
     extra: {}
-  - column_name: finished_goods_flag
+  - column_name: eh_produto_acabado
     type: BOOLEAN
     is_dttm: false
     groupby: true
@@ -97,7 +97,7 @@ columns:
     description: null
     python_date_format: null
     extra: {}
-  - column_name: subcategoria
+  - column_name: nome_subcategoria
     type: VARCHAR
     is_dttm: false
     groupby: true
@@ -107,7 +107,7 @@ columns:
     description: null
     python_date_format: null
     extra: {}
-  - column_name: categoria
+  - column_name: nome_categoria
     type: VARCHAR
     is_dttm: false
     groupby: true

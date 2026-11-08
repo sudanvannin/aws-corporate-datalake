@@ -43,14 +43,34 @@ export SUPERSET_SECRET_KEY SUPERSET_ADMIN_PASSWORD
 # A consulta vem antes de o container abrir o arquivo.
 echo "==> Receita na gold local"
 SUPERSET_ESPERADO="$("$python_dbt" -I - <<'PY'
+import sys
+from pathlib import Path
+
 import duckdb
+import yaml
 
 conexao = duckdb.connect("data/dbt-local.duckdb", read_only=True)
-print(conexao.execute("select sum(line_total_brl) from gold.fct_vendas").fetchone()[0])
+# Um dataset físico com coluna que a gold não tem só quebraria ao abrir o gráfico.
+for arquivo in sorted(Path("local/superset/dashboards/datasets").rglob("*.yaml")):
+    dataset = yaml.safe_load(arquivo.read_text(encoding="utf-8"))
+    if dataset["sql"]:
+        continue
+    na_gold = [
+        linha[0]
+        for linha in conexao.execute(
+            "select column_name from information_schema.columns "
+            "where table_schema = 'gold' and table_name = ? order by ordinal_position",
+            [dataset["table_name"]],
+        ).fetchall()
+    ]
+    no_yaml = [coluna["column_name"] for coluna in dataset["columns"]]
+    if no_yaml != na_gold:
+        sys.exit(f"{arquivo}: colunas {no_yaml}, e a gold tem {na_gold}")
+print(conexao.execute("select sum(valor_total_brl) from gold.fct_vendas").fetchone()[0])
 PY
-)" || falhar "fct_vendas não pôde ser lida em data/dbt-local.duckdb: rode scripts/testar-dbt-local.sh antes."
+)" || falhar "a gold em data/dbt-local.duckdb não confere com os datasets: rode scripts/testar-dbt-local.sh antes."
 export SUPERSET_ESPERADO
-echo "sum(line_total_brl)=$SUPERSET_ESPERADO"
+echo "sum(valor_total_brl)=$SUPERSET_ESPERADO"
 
 # O unset acima não basta: o compose também lê as variáveis repassadas de um .env na pasta do projeto
 # e de COMPOSE_ENV_FILES. Um --env-file vazio substitui o .env. O arquivo fica em data/, ignorada pelo

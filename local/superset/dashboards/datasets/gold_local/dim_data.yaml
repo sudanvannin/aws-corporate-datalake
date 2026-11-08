@@ -87,7 +87,7 @@ columns:
     description: null
     python_date_format: null
     extra: {}
-  - column_name: fim_de_semana
+  - column_name: eh_fim_de_semana
     type: BOOLEAN
     is_dttm: false
     groupby: true

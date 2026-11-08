@@ -17,7 +17,7 @@ uuid: 53000000-0009-4000-a000-000000000005
 database_uuid: 53000000-0009-4000-a000-000000000001
 version: 1.0.0
 columns:
-  - column_name: territory_id
+  - column_name: territorio_id
     type: INTEGER
     is_dttm: false
     groupby: true
@@ -27,7 +27,7 @@ columns:
     description: null
     python_date_format: null
     extra: {}
-  - column_name: territorio
+  - column_name: nome
     type: VARCHAR
     is_dttm: false
     groupby: true
@@ -37,7 +37,7 @@ columns:
     description: null
     python_date_format: null
     extra: {}
-  - column_name: country_region_code
+  - column_name: codigo_pais
     type: VARCHAR
     is_dttm: false
     groupby: true
@@ -47,7 +47,7 @@ columns:
     description: null
     python_date_format: null
     extra: {}
-  - column_name: grupo
+  - column_name: nome_grupo
     type: VARCHAR
     is_dttm: false
     groupby: true
