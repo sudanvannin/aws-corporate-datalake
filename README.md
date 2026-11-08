@@ -118,6 +118,24 @@ scripts/smoke-local.sh
 
 O template de `local/sam/` existe só para execução local. Não faça deploy dele.
 
+## Commits
+
+As mensagens seguem Conventional Commits, com tipo e escopo de uma lista fechada e a descrição em português, no imperativo, começando com minúscula e sem ponto final. A primeira linha tem no máximo 72 caracteres, por exemplo `feat(ingestao): adiciona a Lambda de ingestão na raw`. A regra completa está em [Mensagens de commit, no `AGENTS.md`](AGENTS.md#mensagens-de-commit). Os commits anteriores a `ee217b4` ficam como estão.
+
+O job `commits` do CI confere cada push e pull request. Para conferir localmente, antes de abrir o pull request:
+
+```bash
+scripts/verificar-commits.sh main..HEAD
+```
+
+O hook `commit-msg`, opcional, recusa a mensagem antes de criar o commit. Ele não vem ativado. Para ativar neste clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Para desativar, rode `git config --unset core.hooksPath`. Merges, reverts e os commits `fixup!` e `squash!` que o Git gera passam pela verificação.
+
 ## Gold com dbt
 
 O projeto fica em `dbt/` e tem o modelo estrela por domínio. O dbt usa um venv próprio porque o `dbt-athena` restringe as versões de `boto3`. O `.venv` da seção anterior também é necessário: é ele que gera a silver local.
