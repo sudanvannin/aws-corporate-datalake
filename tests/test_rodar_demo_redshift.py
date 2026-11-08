@@ -158,15 +158,15 @@ def _resultados(
             "registros": [[_texto("2011-05"), _texto("1000.50")]],
         },
         {
-            "contem": "group by p.categoria",
+            "contem": "group by p.nome_categoria",
             "registros": [[_texto("Bikes"), _texto("1000.50")]],
         },
         {
-            "contem": "group by t.territorio",
+            "contem": "group by t.nome",
             "registros": [[_texto("Southwest"), _texto("1000.50")], [{"isNull": True}, _texto("2")]],
         },
         {
-            "contem": "group by p.product_id",
+            "contem": "group by p.produto_id",
             "registros": [[{"longValue": 782}, _texto("Mountain-200 Black, 38"), _texto("1000.50")]],
         },
     ]
@@ -301,7 +301,7 @@ def test_sucesso_imprime_ok_e_o_comando_para_desligar(aws):
 def test_executa_um_comando_por_vez_na_ordem_dos_arquivos(aws):
     aws.demo()
 
-    externo = "select count(*) as linhas, sum(line_total_brl) as receita_brl from gold_externo.fct_vendas"
+    externo = "select count(*) as linhas, sum(valor_total_brl) as receita_brl from gold_externo.fct_vendas"
     assert aws.sqls() == [*_esperados(), externo]
     # Cada envio só vem depois de o anterior terminar.
     subcomandos = [chamada[1] for chamada in aws.chamadas()]
@@ -391,7 +391,7 @@ def test_espera_passar_pelos_estados_intermediarios(aws):
             "create table demo.fct_vendas", "carga.sql, comando 4: create table demo.fct_vendas", id="carga"
         ),
         pytest.param(
-            "group by t.territorio", "consultas.sql, comando 3: Receita em BRL por território", id="consulta"
+            "group by t.nome", "consultas.sql, comando 3: Receita em BRL por território", id="consulta"
         ),
     ],
 )
@@ -564,7 +564,7 @@ def test_carga_segue_o_contrato():
         assert criacao.endswith(f"from gold_externo.{tabela}")
         assert "*" not in criacao
         if tabela == "fct_vendas":
-            assert " distkey(product_id) sortkey(data_pedido) as select " in criacao
+            assert " distkey(produto_id) sortkey(data_pedido) as select " in criacao
         else:
             assert " diststyle all as select " in criacao
 
@@ -577,7 +577,7 @@ def test_consultas_so_leem_demo_e_a_ultima_e_a_reconciliacao():
         assert comando.startswith("select")
         assert set(re.findall(r"\b(?:from|join)\s+(\w+)\.", comando)) == {"demo"}
     assert re.sub(r"\s+", " ", comandos[-1]) == (
-        "select count(*) as linhas, sum(line_total_brl) as receita_brl from demo.fct_vendas"
+        "select count(*) as linhas, sum(valor_total_brl) as receita_brl from demo.fct_vendas"
     )
 
 

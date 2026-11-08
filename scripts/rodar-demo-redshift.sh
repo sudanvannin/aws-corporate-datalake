@@ -186,7 +186,7 @@ done
 reconciliacao_demo="$linhas"
 
 executar "reconciliação contra gold_externo.fct_vendas" \
-  "select count(*) as linhas, sum(line_total_brl) as receita_brl from gold_externo.fct_vendas"
+  "select count(*) as linhas, sum(valor_total_brl) as receita_brl from gold_externo.fct_vendas"
 buscar_resultado "reconciliação contra gold_externo.fct_vendas"
 reconciliacao_externo="$linhas"
 echo "$reconciliacao_externo"

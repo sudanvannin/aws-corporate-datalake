@@ -11,16 +11,16 @@ create schema if not exists demo;
 drop table if exists demo.fct_vendas;
 
 create table demo.fct_vendas
-distkey(product_id)
+distkey(produto_id)
 sortkey(data_pedido)
 as
 select
-  sales_order_id,
-  sales_order_detail_id,
+  pedido_id,
+  item_pedido_id,
   data_pedido,
-  territory_id,
-  product_id,
-  line_total_brl
+  territorio_id,
+  produto_id,
+  valor_total_brl
 from gold_externo.fct_vendas;
 
 drop table if exists demo.dim_produto;
@@ -29,9 +29,9 @@ create table demo.dim_produto
 diststyle all
 as
 select
-  product_id,
-  produto,
-  categoria
+  produto_id,
+  nome,
+  nome_categoria
 from gold_externo.dim_produto;
 
 drop table if exists demo.dim_territorio;
@@ -40,8 +40,8 @@ create table demo.dim_territorio
 diststyle all
 as
 select
-  territory_id,
-  territorio
+  territorio_id,
+  nome
 from gold_externo.dim_territorio;
 
 drop table if exists demo.dim_data;

@@ -32,12 +32,12 @@ EXTERNAL_SCHEMA = (
 # Tabela: distkey e sortkey (None nas de diststyle all) e as chaves que precisam ser selecionadas.
 TABELAS: dict[str, tuple[str | None, str | None, tuple[str, ...]]] = {
     "fct_vendas": (
-        "product_id",
+        "produto_id",
         "data_pedido",
-        ("sales_order_id", "sales_order_detail_id", "data_pedido", "territory_id", "product_id"),
+        ("pedido_id", "item_pedido_id", "data_pedido", "territorio_id", "produto_id"),
     ),
-    "dim_produto": (None, None, ("product_id",)),
-    "dim_territorio": (None, None, ("territory_id",)),
+    "dim_produto": (None, None, ("produto_id",)),
+    "dim_territorio": (None, None, ("territorio_id",)),
     "dim_data": (None, None, ("data",)),
 }
 NUMERO_DE_CONSULTAS = 5
