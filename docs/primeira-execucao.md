@@ -67,10 +67,12 @@ No Athena, com o workgroup de `terraform output -raw athena_workgroup` e o banco
 
 | Consulta | Esperado |
 |---|---|
-| `select count(*) from vendas_sales_order_header` | 31.465 |
-| `select count(*) from vendas_sales_order_detail` | 121.317 |
-| `select count(*) from producao_work_order` | 72.591 |
-| `select order_date from vendas_sales_order_header where sales_order_id = 43659` | `2022-05-30 00:00:00.000` |
+| `select count(*) from adventureworks_sales_order_header` | 31.465 |
+| `select count(*) from adventureworks_sales_order_detail` | 121.317 |
+| `select count(*) from adventureworks_work_order` | 72.591 |
+| `select order_date from adventureworks_sales_order_header where sales_order_id = 43659` | `2022-05-30 00:00:00.000` |
+
+A silver usa os nomes da origem, e a gold usa português (ADR 0003).
 
 **A última consulta é importante.** O Parquet do Spark grava `isAdjustedToUTC=true`, e o da Lambda não. Um horário diferente indica deslocamento de fuso, que muda o dia dos pedidos na gold. Pare e investigue antes de seguir.
 
@@ -82,7 +84,7 @@ Assuma a role de `terraform output -raw dbt_role_arn` e defina as variáveis da 
 .venv-dbt/Scripts/dbt build --project-dir dbt --profiles-dir dbt --target athena
 ```
 
-Localmente são 150 nós: 21 modelos, 128 testes e 1 teste unitário.
+Localmente são 151 nós: 21 modelos, 129 testes e 1 teste unitário.
 
 Confira:
 - [ ] O `dbt build` termina com `ERROR=0`. É a primeira execução real do SQL no Trino.
@@ -91,7 +93,8 @@ Confira:
 - [ ] Um segundo `dbt build` também termina sem erro: ele apaga e recria as tabelas.
 
 Pontos com mais chance de falhar, porque os testes locais não os alcançam:
-- `unnest(sequence(...))`, `day_of_week`, `date_diff` e a multiplicação decimal de `line_total_brl`.
+- `unnest(sequence(...))`, `day_of_week`, `date_diff` e a multiplicação decimal de `valor_total_brl`.
+- O teste `gold_segue_o_padrao_de_nomes`, que lê o `information_schema` do Athena.
 - `AccessDenied` em `glue:GetDatabases`, em `list_schemas`: acrescente o ARN `database/*` a essa ação na role `dbt`.
 - O `unit_tests` de `fct_cambio_diario`, que no Athena ainda não rodou.
 
@@ -102,8 +105,8 @@ No banco `corp_datalake_gold`:
 | `select count(*) from fct_vendas` | 121.317 |
 | `select count(*) from fct_compras` | 8.845 |
 | `select count(*) from fct_ordem_producao` | 72.591 |
-| `select sum(line_total_brl) from fct_vendas` | 588.918.697,22 |
-| `select cambio_usd_brl from fct_vendas where sales_order_id = 43706 and sales_order_detail_id = 362` | 4,77650 |
+| `select sum(valor_total_brl) from fct_vendas` | 588.918.697,22 |
+| `select cambio_usd_brl from fct_vendas where pedido_id = 43706 and item_pedido_id = 362` | 4,77650 |
 
 ## 5. Superset
 
