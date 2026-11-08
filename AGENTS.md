@@ -37,10 +37,12 @@ tipo(escopo): descrição curta
 - **Primeira linha:** no máximo 72 caracteres.
 - **Exemplos:**
   - `feat(ingestao): adiciona a Lambda de ingestão na raw`
-  - `fix(superset): impede que o teste herde variáveis de arquivos de ambiente`
+  - `fix(superset): impede que o teste herde variáveis de ambiente`
   - `docs(tarefa): adiciona a tarefa 0015`
 
-Os commits anteriores a esta regra ficam como estão, porque as tarefas e os relatórios de revisão citam os hashes.
+- **Autoria:** o autor é o dono do repositório. Nenhum commit ou PR leva `Co-Authored-By` nem qualquer menção a um agente ou modelo.
+
+Os commits anteriores a esta regra mantêm a mensagem original, exceto o rodapé de coautoria, que foi removido de todo o histórico.
 
 ## Modelo de tarefa
 
