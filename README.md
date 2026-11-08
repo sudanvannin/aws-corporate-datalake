@@ -248,7 +248,7 @@ Rode `scripts/testar-dbt-local.sh` antes, porque o Superset lê `data/dbt-local.
 scripts/testar-superset-local.sh
 ```
 
-O script não precisa de nenhuma variável e não chama a AWS. Ele gera os segredos em memória, constrói a imagem, sobe o container e confere pela API o dashboard, os gráficos e a recusa de uma requisição sem autenticação. Depois, compara a soma de cada gráfico com `sum(line_total_brl)` de `fct_vendas`, valida as definições derivadas para o Athena sem importá-las, imprime `SUPERSET_LOCAL_OK` e remove o container e o volume. A imagem fica no Docker, para a próxima execução aproveitar o cache.
+O script não precisa de nenhuma variável e não chama a AWS. Ele gera os segredos em memória, constrói a imagem, sobe o container e confere pela API o dashboard, os gráficos e a recusa de uma requisição sem autenticação. Depois, compara a soma de cada gráfico com `sum(valor_total_brl)` de `fct_vendas`, valida as definições derivadas para o Athena sem importá-las, imprime `SUPERSET_LOCAL_OK` e remove o container e o volume. A imagem fica no Docker, para a próxima execução aproveitar o cache.
 
 O teste usa a porta 8088, então pare o seu Superset antes de rodá-lo.
 
@@ -345,7 +345,7 @@ export REDSHIFT_SECRET_ARN="$(terraform -chdir=infra/terraform output -raw redsh
 scripts/rodar-demo-redshift.sh
 ```
 
-O script só chama a Data API, em `us-east-1`, e passa à API só o ARN do segredo: o valor da senha nunca é lido. Ele roda um comando por vez, primeiro [`carga.sql`](scripts/redshift/carga.sql), que cria o schema externo sobre a gold e as tabelas em `demo`, e depois [`consultas.sql`](scripts/redshift/consultas.sql), cujos resultados imprime. No fim, compara `count(*)` e `sum(line_total_brl)` de `demo.fct_vendas` com os de `gold_externo.fct_vendas`. A carga recria as tabelas, então pode ser repetida. O script espera até 10 minutos por comando, e `REDSHIFT_LIMITE_SEGUNDOS` muda esse limite. O prazo é conferido depois de cada resposta da AWS, e uma resposta que chega depois dele também para o script, mesmo com o comando concluído. Cada chamada à CLI tem 10 segundos para conectar e 30 para ler, então o tempo real pode passar um pouco do limite, inclusive pelas novas tentativas da própria CLI.
+O script só chama a Data API, em `us-east-1`, e passa à API só o ARN do segredo: o valor da senha nunca é lido. Ele roda um comando por vez, primeiro [`carga.sql`](scripts/redshift/carga.sql), que cria o schema externo sobre a gold e as tabelas em `demo`, e depois [`consultas.sql`](scripts/redshift/consultas.sql), cujos resultados imprime. No fim, compara `count(*)` e `sum(valor_total_brl)` de `demo.fct_vendas` com os de `gold_externo.fct_vendas`. A carga recria as tabelas, então pode ser repetida. O script espera até 10 minutos por comando, e `REDSHIFT_LIMITE_SEGUNDOS` muda esse limite. O prazo é conferido depois de cada resposta da AWS, e uma resposta que chega depois dele também para o script, mesmo com o comando concluído. Cada chamada à CLI tem 10 segundos para conectar e 30 para ler, então o tempo real pode passar um pouco do limite, inclusive pelas novas tentativas da própria CLI.
 
 | Código | Significado | O que fazer |
 |---|---|---|
