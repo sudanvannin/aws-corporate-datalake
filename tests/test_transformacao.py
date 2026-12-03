@@ -181,7 +181,7 @@ def test_employee_real_le_de_volta_sem_as_colunas_excluidas(aws):
         "marital_status",
         "rowguid",
     }.isdisjoint(lido.schema.names)
-    assert dict(zip(lido.schema.names, lido.schema.types)) == {
+    assert dict(zip(lido.schema.names, lido.schema.types, strict=True)) == {
         "business_entity_id": pa.int32(),
         "organization_node": pa.string(),
         "organization_level": pa.int32(),
@@ -508,7 +508,7 @@ def test_nchar_perde_os_espacos_a_direita_e_vazio_vira_nulo():
 
     assert resultado.rejeicoes == []
     nomes = [c.nome for c in contrato.colunas_silver]
-    linha = dict(zip(nomes, resultado.linhas[0]))
+    linha = dict(zip(nomes, resultado.linhas[0], strict=True))
     assert linha["name"] == "Produto"
     assert linha["product_number"] == " P-1"  # Só os espaços à direita saem.
     assert linha["product_line"] == "R"

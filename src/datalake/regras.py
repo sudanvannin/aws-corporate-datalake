@@ -118,7 +118,7 @@ def _converter_linha(texto: str, colunas: tuple[Coluna, ...]) -> list[Any]:
     if len(campos) != len(colunas):
         raise _Recusado("colunas_diferentes")
     valores = []
-    for campo, coluna in zip(campos, colunas):
+    for campo, coluna in zip(campos, colunas, strict=True):
         limpo = campo.rstrip(" ")
         if not limpo:
             if not coluna.anulavel:
